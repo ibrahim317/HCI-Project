@@ -16,6 +16,20 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'auth',
+    title: 'EduPress — Login / Register',
+    loadComponent: () =>
+      import('./pages/auth/auth.page').then(({ AuthPage }) => AuthPage),
+  },
+  { path: 'login', redirectTo: 'auth', pathMatch: 'full' },
+  { path: 'register', redirectTo: 'auth', pathMatch: 'full' },
+  {
+    path: 'error',
+    title: 'EduPress — Error',
+    loadComponent: () =>
+      import('./pages/error/error.page').then(({ ErrorPage }) => ErrorPage),
+  },
+  {
     path: 'students',
     loadComponent: () =>
       import('./spaces/students/students.page').then(
@@ -34,5 +48,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./spaces/admins/admins.page').then(({ AdminsPage }) => AdminsPage),
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    title: 'EduPress — Page Not Found',
+    loadComponent: () =>
+      import('./pages/error/error.page').then(({ ErrorPage }) => ErrorPage),
+  },
 ];
