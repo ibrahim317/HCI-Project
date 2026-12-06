@@ -5,6 +5,7 @@ import { errorHandler } from './middleware/error-handler';
 import { getUploadDir } from './middleware/upload';
 import { createAuthRouter } from './routes/auth.routes';
 import { createCatalogRouter } from './routes/catalog.routes';
+import { createInstructorsRouter } from './routes/instructors.routes';
 import { createStudentsRouter } from './routes/students.routes';
 
 export function createApp(db: Database.Database): Express {
@@ -22,6 +23,7 @@ export function createApp(db: Database.Database): Express {
   app.use('/api/auth', createAuthRouter(db));
   app.use('/api', createCatalogRouter(db));
   app.use('/api/students', createStudentsRouter(db));
+  app.use('/api/instructors', createInstructorsRouter(db));
 
   app.use(errorHandler);
   return app;
