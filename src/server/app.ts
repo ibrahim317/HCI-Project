@@ -4,6 +4,7 @@ import express, { type Express } from 'express';
 import { errorHandler } from './middleware/error-handler';
 import { getUploadDir } from './middleware/upload';
 import { createAuthRouter } from './routes/auth.routes';
+import { createCatalogRouter } from './routes/catalog.routes';
 
 export function createApp(db: Database.Database): Express {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp(db: Database.Database): Express {
   });
 
   app.use('/api/auth', createAuthRouter(db));
+  app.use('/api', createCatalogRouter(db));
 
   app.use(errorHandler);
   return app;
