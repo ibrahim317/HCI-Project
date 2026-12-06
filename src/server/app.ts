@@ -3,6 +3,7 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { errorHandler } from './middleware/error-handler';
 import { getUploadDir } from './middleware/upload';
+import { createAdminsRouter } from './routes/admins.routes';
 import { createAuthRouter } from './routes/auth.routes';
 import { createCatalogRouter } from './routes/catalog.routes';
 import { createInstructorsRouter } from './routes/instructors.routes';
@@ -24,6 +25,7 @@ export function createApp(db: Database.Database): Express {
   app.use('/api', createCatalogRouter(db));
   app.use('/api/students', createStudentsRouter(db));
   app.use('/api/instructors', createInstructorsRouter(db));
+  app.use('/api/admins', createAdminsRouter(db));
 
   app.use(errorHandler);
   return app;
