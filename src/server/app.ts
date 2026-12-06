@@ -1,0 +1,24 @@
+import type Database from 'better-sqlite3';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import { errorHandler } from './middleware/error-handler';
+import { getUploadDir } from './middleware/upload';
+import { createAuthRouter } from './routes/auth.routes';
+
+export function createApp(db: Database.Database): Express {
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json({ limit: '5mb' }));
+  app.use(express.urlencoded({ extended: true }));
+  app.use('/uploads', express.static(getUploadDir()));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', service: 'edupress-lms-api', timestamp: new Date().toISOString() });
+  });
+
+  app.use('/api/auth', createAuthRouter(db));
+
+  app.use(errorHandler);
+  return app;
+}
