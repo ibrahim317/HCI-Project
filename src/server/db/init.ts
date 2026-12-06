@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { createDatabase } from './database';
+import { createDatabase, initializeSchema } from './database';
 
 const database = createDatabase();
-database.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+initializeSchema(database);
 database.close();
 console.log('SQLite database initialized.');
