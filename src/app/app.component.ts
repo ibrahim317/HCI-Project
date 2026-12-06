@@ -1,20 +1,23 @@
 import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { RouterOutlet } from '@angular/router';
+import { FooterComponent } from './shared/components/footer/footer.component';
+import { HeaderComponent } from './shared/components/header/header.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, ButtonModule],
+  standalone: true,
+  imports: [RouterOutlet, HeaderComponent, FooterComponent],
   template: `
-    <header class="site-header">
-      <a routerLink="/" class="brand">HCI Learning</a>
-      <nav aria-label="Learning spaces">
-        <a routerLink="/students">Students</a>
-        <a routerLink="/instructors">Instructors</a>
-        <a routerLink="/admins">Admins</a>
-      </nav>
-    </header>
-    <main><router-outlet /></main>
+    <app-header />
+    <main class="app-main">
+      <router-outlet />
+    </main>
+    <app-footer />
+  `,
+  styles: `
+    .app-main {
+      min-height: calc(100vh - 72px);
+    }
   `,
 })
 export class AppComponent {}
