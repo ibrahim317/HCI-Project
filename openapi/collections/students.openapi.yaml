@@ -1,0 +1,764 @@
+openapi: 3.1.0
+info:
+  title: EduPress LMS — Student Space API
+  version: 1.0.0
+  description: Student dashboard, enrolled courses, learning workspace, lesson completion, assignment submission, online
+    assessments, and grades.
+servers:
+  - url: http://localhost:3000
+    description: Direct API server
+  - url: http://localhost:5173
+    description: Vite dev proxy
+tags:
+  - name: Student Dashboard
+    description: KPIs, enrolled courses, and grades
+  - name: Student Learning
+    description: Course materials and lesson completion
+  - name: Student Assessments
+    description: Assignments and quizzes
+paths:
+  /api/students/dashboard:
+    get:
+      tags:
+        - Student Dashboard
+      summary: Get student dashboard KPIs, enrolled courses, deadlines, and recent grades
+      security: &a1
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Student dashboard payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kpis:
+                    type: object
+                  enrolledCourses:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Enrollment"
+                  upcomingDeadlines:
+                    type: array
+                    items:
+                      type: object
+                  recentGrades:
+                    type: array
+                    items:
+                      type: object
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403": &a2
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/students/courses:
+    get:
+      tags:
+        - Student Dashboard
+      summary: List enrolled courses filtered by completion status
+      security: *a1
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - in_progress
+              - completed
+      responses:
+        "200":
+          description: Enrolled courses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  courses:
+                    type: array
+                    items:
+                      type: object
+  /api/students/courses/{courseId}/enroll:
+    post:
+      tags:
+        - Student Learning
+      summary: Self-enroll in a published course
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "201":
+          description: Enrolled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enrollment:
+                    $ref: "#/components/schemas/Enrollment"
+        "404": &a3
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already enrolled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/students/courses/{courseId}/learning:
+    get:
+      tags:
+        - Student Learning
+      summary: Get course learning workspace (modules, lessons, attachments, assignments, assessments)
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course learning workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  course:
+                    type: object
+                  enrollment:
+                    type: object
+                  modules:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Module"
+                  assignments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Assignment"
+                  assessments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Assessment"
+        "403": *a2
+  /api/students/lessons/{lessonId}/complete:
+    post:
+      tags:
+        - Student Learning
+      summary: Mark lesson completed/incomplete and recalculate course progress
+      security: *a1
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Lesson ID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                completed:
+                  type: boolean
+                  default: true
+      responses:
+        "200":
+          description: Updated progress
+          content:
+            application/json:
+              schema:
+                type: object
+        "403": *a2
+        "404": *a3
+  /api/students/assignments:
+    get:
+      tags:
+        - Student Assessments
+      summary: List all assignments across enrolled courses
+      security: *a1
+      responses:
+        "200":
+          description: Assignments list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assignments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Assignment"
+  /api/students/assignments/{assignmentId}:
+    get:
+      tags:
+        - Student Assessments
+      summary: Get assignment instructions and current submission
+      security: *a1
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Assignment ID
+      responses:
+        "200":
+          description: Assignment details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assignment:
+                    $ref: "#/components/schemas/Assignment"
+                  submission:
+                    oneOf:
+                      - $ref: "#/components/schemas/AssignmentSubmission"
+                      - type: "null"
+        "403": *a2
+        "404": *a3
+  /api/students/assignments/{assignmentId}/submit:
+    post:
+      tags:
+        - Student Assessments
+      summary: Submit assignment (JSON or multipart file upload)
+      security: *a1
+      parameters:
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Assignment ID
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                submissionText:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+          application/json:
+            schema:
+              type: object
+              properties:
+                submissionText:
+                  type: string
+                fileName:
+                  type: string
+                fileUrl:
+                  type: string
+      responses:
+        "201":
+          description: Submission recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submission:
+                    $ref: "#/components/schemas/AssignmentSubmission"
+        "400":
+          description: Validation or bad request error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403": *a2
+  /api/students/assessments:
+    get:
+      tags:
+        - Student Assessments
+      summary: List all published assessments across enrolled courses
+      security: *a1
+      responses:
+        "200":
+          description: Assessments list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assessments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Assessment"
+  /api/students/assessments/{assessmentId}:
+    get:
+      tags:
+        - Student Assessments
+      summary: Get assessment questions (without answer key) and previous attempts
+      security: *a1
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Assessment ID
+      responses:
+        "200":
+          description: Assessment quiz payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assessment:
+                    $ref: "#/components/schemas/Assessment"
+                  questions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AssessmentQuestion"
+                  attempts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AssessmentAttempt"
+        "403": *a2
+        "404": *a3
+  /api/students/assessments/{assessmentId}/submit:
+    post:
+      tags:
+        - Student Assessments
+      summary: Submit assessment answers and auto-grade objective questions
+      security: *a1
+      parameters:
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Assessment ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - answers
+              properties:
+                answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        "201":
+          description: Assessment attempt graded/recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attempt:
+                    $ref: "#/components/schemas/AssessmentAttempt"
+                  percentage:
+                    type:
+                      - number
+                      - "null"
+                  passed:
+                    type:
+                      - boolean
+                      - "null"
+                  breakdown:
+                    type: array
+                    items:
+                      type: object
+        "403": *a2
+  /api/students/grades:
+    get:
+      tags:
+        - Student Dashboard
+      summary: Get full gradebook summary across all enrolled courses
+      security: *a1
+      responses:
+        "200":
+          description: Student grades
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  overallAverage:
+                    type:
+                      - number
+                      - "null"
+                  courses:
+                    type: array
+                    items:
+                      type: object
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Assessment:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - timeLimitMinutes
+        - passingScore
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        courseTitle:
+          type: string
+        moduleId:
+          type:
+            - integer
+            - "null"
+        title:
+          type: string
+        description:
+          type: string
+        timeLimitMinutes:
+          type: integer
+        passingScore:
+          type: integer
+        dueDate:
+          type:
+            - string
+            - "null"
+        published:
+          type: boolean
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentQuestion"
+    AssessmentAttempt:
+      type: object
+      required:
+        - id
+        - assessmentId
+        - studentId
+        - maxScore
+        - status
+      properties:
+        id:
+          type: integer
+        assessmentId:
+          type: integer
+        studentId:
+          type: integer
+        score:
+          type:
+            - number
+            - "null"
+        maxScore:
+          type: number
+        status:
+          type: string
+          enum:
+            - in_progress
+            - submitted
+            - graded
+        feedback:
+          type: string
+        startedAt:
+          type: string
+        submittedAt:
+          type:
+            - string
+            - "null"
+        gradedAt:
+          type:
+            - string
+            - "null"
+    AssessmentQuestion:
+      type: object
+      required:
+        - id
+        - prompt
+        - questionType
+        - options
+        - points
+        - position
+      properties:
+        id:
+          type: integer
+        prompt:
+          type: string
+        questionType:
+          type: string
+          enum:
+            - mcq
+            - true_false
+            - short_answer
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+          description: Only returned to instructors/admins
+        points:
+          type: integer
+        position:
+          type: integer
+    Assignment:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - maxPoints
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        courseTitle:
+          type: string
+        moduleId:
+          type:
+            - integer
+            - "null"
+        title:
+          type: string
+        instructions:
+          type: string
+        dueDate:
+          type:
+            - string
+            - "null"
+        maxPoints:
+          type: integer
+        allowedFileTypes:
+          type: string
+        submissionId:
+          type:
+            - integer
+            - "null"
+        submissionStatus:
+          type:
+            - string
+            - "null"
+        score:
+          type:
+            - number
+            - "null"
+        feedback:
+          type: string
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+    AssignmentSubmission:
+      type: object
+      required:
+        - id
+        - assignmentId
+        - studentId
+        - status
+      properties:
+        id:
+          type: integer
+        assignmentId:
+          type: integer
+        studentId:
+          type: integer
+        submissionText:
+          type: string
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        status:
+          type: string
+          enum:
+            - submitted
+            - graded
+            - returned
+        score:
+          type:
+            - number
+            - "null"
+        feedback:
+          type: string
+        gradedBy:
+          type:
+            - integer
+            - "null"
+        submittedAt:
+          type: string
+        gradedAt:
+          type:
+            - string
+            - "null"
+    Enrollment:
+      type: object
+      required:
+        - studentId
+        - courseId
+        - progress
+        - status
+      properties:
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        courseId:
+          type: integer
+        courseTitle:
+          type: string
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        status:
+          type: string
+          enum:
+            - in_progress
+            - completed
+        assignedBy:
+          type:
+            - integer
+            - "null"
+        enrolledAt:
+          type: string
+        completedAt:
+          type:
+            - string
+            - "null"
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid request payload
+            details: {}
+    Lesson:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - materialType
+        - position
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        moduleId:
+          type:
+            - integer
+            - "null"
+        title:
+          type: string
+        materialType:
+          type: string
+          enum:
+            - video
+            - reading
+            - multimedia
+            - attachment
+        content:
+          type: string
+        mediaUrl:
+          type: string
+        durationMinutes:
+          type: integer
+        position:
+          type: integer
+        isPreview:
+          type: boolean
+        completed:
+          type: boolean
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonAttachment"
+    LessonAttachment:
+      type: object
+      required:
+        - id
+        - lessonId
+        - fileName
+        - fileUrl
+      properties:
+        id:
+          type: integer
+        lessonId:
+          type: integer
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        fileSizeBytes:
+          type: integer
+        mimeType:
+          type: string
+        createdAt:
+          type: string
+    Module:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - position
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        position:
+          type: integer
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"

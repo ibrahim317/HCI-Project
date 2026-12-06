@@ -1,0 +1,672 @@
+openapi: 3.1.0
+info:
+  title: EduPress LMS — Admin Space API
+  version: 1.0.0
+  description: "System administration: user approvals & lifecycle, course management & archiving, and assigning students
+    to courses."
+servers:
+  - url: http://localhost:3000
+    description: Direct API server
+  - url: http://localhost:5173
+    description: Vite dev proxy
+tags:
+  - name: Admin Dashboard
+    description: System KPIs
+  - name: Admin Users
+    description: Approve, activate/deactivate, create, edit, and delete user accounts
+  - name: Admin Courses
+    description: Add, edit, archive, and restore courses
+  - name: Admin Enrollments
+    description: Assign or remove students from courses
+paths:
+  /api/admins/dashboard:
+    get:
+      tags:
+        - Admin Dashboard
+      summary: Get system-wide user, course, and enrollment KPIs
+      security: &a1
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Admin dashboard KPIs
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/admins/users:
+    get:
+      tags:
+        - Admin Users
+      summary: List and filter user accounts
+      security: *a1
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum:
+              - student
+              - instructor
+              - admin
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - pending
+              - active
+              - deactivated
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+    post:
+      tags:
+        - Admin Users
+      summary: Create a new user account directly
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - username
+                - email
+                - password
+                - role
+              properties:
+                name:
+                  type: string
+                username:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                role:
+                  type: string
+                  enum:
+                    - student
+                    - instructor
+                    - admin
+                status:
+                  type: string
+                  enum:
+                    - pending
+                    - active
+                    - deactivated
+                bio:
+                  type: string
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+  /api/admins/users/{userId}/approve:
+    patch:
+      tags:
+        - Admin Users
+      summary: Approve a pending user account
+      security: *a1
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: User ID
+      responses:
+        "200":
+          description: User approved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+  /api/admins/users/{userId}/status:
+    patch:
+      tags:
+        - Admin Users
+      summary: Activate or deactivate an existing user account
+      security: *a1
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: User ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - deactivated
+      responses:
+        "200":
+          description: User status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+  /api/admins/users/{userId}:
+    put:
+      tags:
+        - Admin Users
+      summary: Edit user details and role
+      security: *a1
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: User ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+    delete:
+      tags:
+        - Admin Users
+      summary: Delete a user account
+      security: *a1
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: User ID
+      responses:
+        "200":
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+  /api/admins/courses:
+    get:
+      tags:
+        - Admin Courses
+      summary: List all courses across all statuses and instructors
+      security: *a1
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - draft
+              - published
+              - archived
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: instructorId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All courses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  courses:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseSummary"
+    post:
+      tags:
+        - Admin Courses
+      summary: Create a course and assign an instructor
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseUpsertRequest"
+      responses:
+        "201":
+          description: Course created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  course:
+                    $ref: "#/components/schemas/CourseSummary"
+  /api/admins/courses/{courseId}:
+    put:
+      tags:
+        - Admin Courses
+      summary: Edit course details
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseUpsertRequest"
+      responses:
+        "200":
+          description: Course updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  course:
+                    $ref: "#/components/schemas/CourseSummary"
+    delete:
+      tags:
+        - Admin Courses
+      summary: Delete a course
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+  /api/admins/courses/{courseId}/archive:
+    patch:
+      tags:
+        - Admin Courses
+      summary: Archive a course
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course archived
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/admins/courses/{courseId}/restore:
+    patch:
+      tags:
+        - Admin Courses
+      summary: Restore an archived course
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course restored
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/admins/enrollments:
+    get:
+      tags:
+        - Admin Enrollments
+      summary: List student course enrollments
+      security: *a1
+      parameters:
+        - name: courseId
+          in: query
+          schema:
+            type: integer
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Enrollments list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enrollments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Enrollment"
+    post:
+      tags:
+        - Admin Enrollments
+      summary: Assign one or more students to a course
+      security: *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - courseId
+              properties:
+                courseId:
+                  type: integer
+                studentId:
+                  type: integer
+                studentIds:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "201":
+          description: Students assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enrollments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Enrollment"
+  /api/admins/enrollments/{courseId}/{studentId}:
+    delete:
+      tags:
+        - Admin Enrollments
+      summary: Remove a student from a course
+      security: *a1
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Student ID
+      responses:
+        "200":
+          description: Enrollment removed
+          content:
+            application/json:
+              schema:
+                type: object
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CourseSummary:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - instructorId
+        - status
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type:
+            - integer
+            - "null"
+        categoryName:
+          type: string
+        categorySlug:
+          type: string
+        instructorId:
+          type: integer
+        instructorName:
+          type: string
+        level:
+          type: string
+          enum:
+            - beginner
+            - intermediate
+            - advanced
+            - all
+        durationWeeks:
+          type: integer
+        price:
+          type: number
+        thumbnailUrl:
+          type: string
+        published:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - archived
+        lessonCount:
+          type: integer
+        studentCount:
+          type: integer
+        averageRating:
+          type: number
+        reviewCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    CourseUpsertRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 3
+        description:
+          type: string
+        categoryId:
+          type:
+            - integer
+            - "null"
+        instructorId:
+          type: integer
+          description: Admin-only when creating/reassigning
+        level:
+          type: string
+          enum:
+            - beginner
+            - intermediate
+            - advanced
+            - all
+        durationWeeks:
+          type: integer
+        price:
+          type: number
+        thumbnailUrl:
+          type: string
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - archived
+    Enrollment:
+      type: object
+      required:
+        - studentId
+        - courseId
+        - progress
+        - status
+      properties:
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        courseId:
+          type: integer
+        courseTitle:
+          type: string
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        status:
+          type: string
+          enum:
+            - in_progress
+            - completed
+        assignedBy:
+          type:
+            - integer
+            - "null"
+        enrolledAt:
+          type: string
+        completedAt:
+          type:
+            - string
+            - "null"
+    MessageResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+        deletedId:
+          type: integer
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - username
+        - email
+        - role
+        - status
+      properties:
+        id:
+          type: integer
+          example: 5
+        name:
+          type: string
+          example: Sarah Ahmed
+        username:
+          type: string
+          example: sarah.ahmed
+        email:
+          type: string
+          format: email
+          example: sarah.ahmed@student.edu
+        role:
+          type: string
+          enum:
+            - student
+            - instructor
+            - admin
+        status:
+          type: string
+          enum:
+            - pending
+            - active
+            - deactivated
+        avatarUrl:
+          type: string
+        bio:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string

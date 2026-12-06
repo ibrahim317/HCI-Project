@@ -1,0 +1,561 @@
+openapi: 3.1.0
+info:
+  title: EduPress LMS — Public Catalog, Reviews & Q&A API
+  version: 1.0.0
+  description: Home aggregates, categories, published course listing, course details/curriculum, reviews, and Q&A discussions.
+servers:
+  - url: http://localhost:3000
+    description: Direct API server
+  - url: http://localhost:5173
+    description: Vite dev proxy
+tags:
+  - name: Catalog
+    description: Public course catalog and categories
+  - name: Reviews & Discussions
+    description: Course ratings and Q&A threads
+paths:
+  /api/home:
+    get:
+      tags:
+        - Catalog
+      summary: Get home page stats, categories, featured courses, and recent reviews
+      responses:
+        "200":
+          description: Home payload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stats:
+                    type: object
+                  categories:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+                  featuredCourses:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseSummary"
+                  recentReviews:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseReview"
+  /api/categories:
+    get:
+      tags:
+        - Catalog
+      summary: List all course categories
+      responses:
+        "200":
+          description: Categories list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+  /api/courses:
+    get:
+      tags:
+        - Catalog
+      summary: Search, filter, and paginate published courses
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: level
+          in: query
+          schema:
+            type: string
+            enum:
+              - beginner
+              - intermediate
+              - advanced
+              - all
+        - name: instructorId
+          in: query
+          schema:
+            type: integer
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - newest
+              - popular
+              - rating
+              - price_asc
+              - price_desc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: Paginated published courses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseSummary"
+                  pagination:
+                    type: object
+  /api/courses/{courseId}:
+    get:
+      tags:
+        - Catalog
+      summary: Get published course details, curriculum, reviews, and optional enrollment state
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course single view
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  course:
+                    $ref: "#/components/schemas/CourseSummary"
+                  curriculum:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Module"
+                  reviews:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseReview"
+                  isEnrolled:
+                    type: boolean
+        "404": &a1
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/courses/{courseId}/reviews:
+    get:
+      tags:
+        - Reviews & Discussions
+      summary: List reviews and rating breakdown for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      responses:
+        "200":
+          description: Course reviews
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  averageRating:
+                    type: number
+                  totalReviews:
+                    type: integer
+                  reviews:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CourseReview"
+        "404": *a1
+    post:
+      tags:
+        - Reviews & Discussions
+      summary: Submit or update a course review (enrolled student)
+      security: &a2
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - rating
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+      responses:
+        "201":
+          description: Review saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  review:
+                    $ref: "#/components/schemas/CourseReview"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/courses/{courseId}/discussions:
+    get:
+      tags:
+        - Reviews & Discussions
+      summary: List Q&A discussions for a course or lesson
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+        - name: lessonId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Discussion threads
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  discussions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Discussion"
+    post:
+      tags:
+        - Reviews & Discussions
+      summary: Post a Q&A question or reply
+      security: *a2
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: Course ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                lessonId:
+                  type:
+                    - integer
+                    - "null"
+                parentId:
+                  type:
+                    - integer
+                    - "null"
+                content:
+                  type: string
+      responses:
+        "201":
+          description: Discussion created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  discussion:
+                    $ref: "#/components/schemas/Discussion"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Category:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: string
+        description:
+          type: string
+        courseCount:
+          type: integer
+    CourseReview:
+      type: object
+      required:
+        - id
+        - courseId
+        - studentId
+        - rating
+        - comment
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        createdAt:
+          type: string
+    CourseSummary:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - instructorId
+        - status
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type:
+            - integer
+            - "null"
+        categoryName:
+          type: string
+        categorySlug:
+          type: string
+        instructorId:
+          type: integer
+        instructorName:
+          type: string
+        level:
+          type: string
+          enum:
+            - beginner
+            - intermediate
+            - advanced
+            - all
+        durationWeeks:
+          type: integer
+        price:
+          type: number
+        thumbnailUrl:
+          type: string
+        published:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - draft
+            - published
+            - archived
+        lessonCount:
+          type: integer
+        studentCount:
+          type: integer
+        averageRating:
+          type: number
+        reviewCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    Discussion:
+      type: object
+      required:
+        - id
+        - courseId
+        - userId
+        - userName
+        - userRole
+        - content
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        lessonId:
+          type:
+            - integer
+            - "null"
+        userId:
+          type: integer
+        userName:
+          type: string
+        userRole:
+          type: string
+        parentId:
+          type:
+            - integer
+            - "null"
+        content:
+          type: string
+        createdAt:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid request payload
+            details: {}
+    Lesson:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - materialType
+        - position
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        moduleId:
+          type:
+            - integer
+            - "null"
+        title:
+          type: string
+        materialType:
+          type: string
+          enum:
+            - video
+            - reading
+            - multimedia
+            - attachment
+        content:
+          type: string
+        mediaUrl:
+          type: string
+        durationMinutes:
+          type: integer
+        position:
+          type: integer
+        isPreview:
+          type: boolean
+        completed:
+          type: boolean
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/LessonAttachment"
+    LessonAttachment:
+      type: object
+      required:
+        - id
+        - lessonId
+        - fileName
+        - fileUrl
+      properties:
+        id:
+          type: integer
+        lessonId:
+          type: integer
+        fileName:
+          type: string
+        fileUrl:
+          type: string
+        fileSizeBytes:
+          type: integer
+        mimeType:
+          type: string
+        createdAt:
+          type: string
+    Module:
+      type: object
+      required:
+        - id
+        - courseId
+        - title
+        - position
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        position:
+          type: integer
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"

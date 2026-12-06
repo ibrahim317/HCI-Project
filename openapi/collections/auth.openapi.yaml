@@ -1,0 +1,323 @@
+openapi: 3.1.0
+info:
+  title: EduPress LMS — Auth & Profile API
+  version: 1.0.0
+  description: User registration (student/instructor), JWT login, logout, profile management, and health check.
+servers:
+  - url: http://localhost:3000
+    description: Direct API server
+  - url: http://localhost:5173
+    description: Vite dev proxy
+tags:
+  - name: Health
+    description: Service health check
+  - name: Auth
+    description: Authentication and user profile
+paths:
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      responses:
+        "200":
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  timestamp:
+                    type: string
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a student or instructor account (pending admin approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registered (pending approval)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400": &a3
+          description: Validation or bad request error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email or username already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Authenticate user and return JWT bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401": &a1
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Log out current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Get authenticated user profile
+      security: &a2
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "401": *a1
+    patch:
+      tags:
+        - Auth
+      summary: Update authenticated user profile
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: "#/components/schemas/User"
+        "400": *a3
+        "401": *a1
+  /api/auth/change-password:
+    post:
+      tags:
+        - Auth
+      summary: Change current user password
+      security: *a2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400": *a3
+        "401": *a1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AuthResponse:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+    ChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 6
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid request payload
+            details: {}
+    LoginRequest:
+      type: object
+      required:
+        - password
+      properties:
+        identifier:
+          type: string
+          description: Email or username
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+        password:
+          type: string
+    MessageResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+        deletedId:
+          type: integer
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+        - role
+      properties:
+        name:
+          type: string
+          minLength: 2
+        username:
+          type: string
+          minLength: 3
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum:
+            - student
+            - instructor
+        bio:
+          type: string
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        bio:
+          type: string
+        avatarUrl:
+          type: string
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - username
+        - email
+        - role
+        - status
+      properties:
+        id:
+          type: integer
+          example: 5
+        name:
+          type: string
+          example: Sarah Ahmed
+        username:
+          type: string
+          example: sarah.ahmed
+        email:
+          type: string
+          format: email
+          example: sarah.ahmed@student.edu
+        role:
+          type: string
+          enum:
+            - student
+            - instructor
+            - admin
+        status:
+          type: string
+          enum:
+            - pending
+            - active
+            - deactivated
+        avatarUrl:
+          type: string
+        bio:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
