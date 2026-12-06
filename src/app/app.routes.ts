@@ -3,9 +3,17 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    title: 'HCI Learning',
+    title: 'EduPress — Home',
     loadComponent: () =>
       import('./home.page').then(({ HomePage }) => HomePage),
+  },
+  {
+    path: 'courses',
+    title: 'EduPress — Courses',
+    loadComponent: () =>
+      import('./pages/courses/course-listing.page').then(
+        ({ CourseListingPage }) => CourseListingPage,
+      ),
   },
   {
     path: 'students',
