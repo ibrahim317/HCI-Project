@@ -330,11 +330,165 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                   </div>
                 } @else {
                   <div class="reviews-panel">
-                    <p class="muted-empty">Reviews loading...</p>
+                    <div class="rating-summary">
+                      <div class="rating-big">
+                        <strong>{{ reviewsPayload()?.averageRating ?? data.course.averageRating }}</strong>
+                        <div class="stars-row" aria-label="Average rating">
+                          @for (star of starLevels; track star) {
+                            <i
+                              class="pi"
+                              [class.pi-star-fill]="star <= Math.round(reviewsPayload()?.averageRating ?? data.course.averageRating)"
+                              [class.pi-star]="star > Math.round(reviewsPayload()?.averageRating ?? data.course.averageRating)"
+                              aria-hidden="true"
+                            ></i>
+                          }
+                        </div>
+                        <span>based on {{ reviewsPayload()?.totalReviews ?? data.course.reviewCount }} ratings</span>
+                      </div>
+
+                      <div class="rating-bars">
+                        @for (star of [5, 4, 3, 2, 1]; track star) {
+                          <div class="bar-row">
+                            <span class="bar-label">{{ star }} <i class="pi pi-star-fill" aria-hidden="true"></i></span>
+                            <div class="bar-track">
+                              <div class="bar-fill" [style.width.%]="ratingPercent(star)"></div>
+                            </div>
+                            <span class="bar-pct">{{ ratingPercent(star) }}%</span>
+                          </div>
+                        }
+                      </div>
+                    </div>
+
+                    @if (data.isEnrolled) {
+                      <form [formGroup]="reviewForm" (ngSubmit)="submitReview(data.course.id)" class="review-form card-surface">
+                        <h4>Rate this course</h4>
+                        <div class="star-picker" role="group" aria-label="Choose star rating">
+                          @for (star of starLevels; track star) {
+                            <button
+                              type="button"
+                              class="star-btn"
+                              [class.is-selected]="reviewForm.controls.rating.value >= star"
+                              (click)="reviewForm.controls.rating.setValue(star)"
+                              [attr.aria-label]="star + ' stars'"
+                            >
+                              <i class="pi pi-star-fill"></i>
+                            </button>
+                          }
+                          <span class="rating-chosen">{{ reviewForm.controls.rating.value }} / 5</span>
+                        </div>
+                        <textarea
+                          rows="3"
+                          formControlName="comment"
+                          placeholder="Share your experience with this course..."
+                        ></textarea>
+                        @if (reviewError()) {
+                          <div class="inline-alert is-error">{{ reviewError() }}</div>
+                        }
+                        @if (reviewSuccess()) {
+                          <div class="inline-alert is-success">{{ reviewSuccess() }}</div>
+                        }
+                        <button type="submit" class="btn-primary" [disabled]="reviewLoading()">
+                          {{ reviewLoading() ? 'Saving...' : 'Submit Review' }}
+                        </button>
+                      </form>
+                    }
+
+                    <div class="reviews-list">
+                      @if ((reviewsPayload()?.reviews ?? data.reviews).length === 0) {
+                        <p class="muted-empty">No student reviews yet.</p>
+                      } @else {
+                        @for (rev of reviewsPayload()?.reviews ?? data.reviews; track rev.id) {
+                          <article class="review-card">
+                            <div class="review-head">
+                              <div>
+                                <strong>{{ rev.studentName }}</strong>
+                                <span class="review-date">{{ rev.createdAt | date: 'mediumDate' }}</span>
+                              </div>
+                              <div class="stars-row small">
+                                @for (star of starLevels; track star) {
+                                  <i
+                                    class="pi"
+                                    [class.pi-star-fill]="star <= rev.rating"
+                                    [class.pi-star]="star > rev.rating"
+                                    aria-hidden="true"
+                                  ></i>
+                                }
+                              </div>
+                            </div>
+                            <p class="review-comment">{{ rev.comment }}</p>
+                          </article>
+                        }
+                      }
+                    </div>
                   </div>
                 }
               </div>
             </div>
+
+            <!-- Leave a Comment / Course Discussion -->
+            <section class="discussion-section">
+              <div class="disc-head">
+                <h3>Course Discussion &amp; Comments</h3>
+                <span class="disc-count">{{ discussions().length }} {{ discussions().length === 1 ? 'Comment' : 'Comments' }}</span>
+              </div>
+
+              @if (discussions().length === 0) {
+                <p class="muted-empty">No comments yet! You be the first to comment.</p>
+              } @else {
+                <div class="disc-list">
+                  @for (item of discussions(); track item.id) {
+                    <article class="disc-item card-surface">
+                      <div class="disc-item-head">
+                        <div class="disc-author">
+                          <strong>{{ item.userName }}</strong>
+                          <span class="role-badge">{{ item.userRole }}</span>
+                        </div>
+                        <span class="disc-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                      </div>
+                      <p class="disc-body">{{ item.content }}</p>
+                    </article>
+                  }
+                </div>
+              }
+
+              <div class="leave-comment-box card-surface">
+                <h4>Leave a comment</h4>
+                <p class="comment-hint">
+                  Ask a question about the syllabus or share feedback with classmates and instructors.
+                </p>
+
+                @if (!auth.isAuthenticated()) {
+                  <div class="login-prompt">
+                    <span>Sign in to post a comment in this course discussion.</span>
+                    <a routerLink="/auth" class="btn-primary">Login / Register</a>
+                  </div>
+                } @else {
+                  <form [formGroup]="discussionForm" (ngSubmit)="submitDiscussion(data.course.id)" class="comment-form" novalidate>
+                    <div class="field-group">
+                      <label for="course-comment" class="sr-only">Comment</label>
+                      <textarea
+                        id="course-comment"
+                        rows="4"
+                        formControlName="content"
+                        placeholder="Comment*"
+                        [class.is-invalid]="isInvalid(discussionForm.controls.content)"
+                      ></textarea>
+                      @if (isInvalid(discussionForm.controls.content)) {
+                        <span class="field-error">Please enter a comment before posting.</span>
+                      }
+                    </div>
+
+                    @if (discussionError()) {
+                      <div class="inline-alert is-error">{{ discussionError() }}</div>
+                    }
+
+                    <button type="submit" class="btn-primary" [disabled]="discussionLoading()">
+                      {{ discussionLoading() ? 'Posting...' : 'Posts comment' }}
+                    </button>
+                  </form>
+                }
+              </div>
+            </section>
           </div>
           <div class="body-spacer" aria-hidden="true"></div>
         </div>
@@ -797,6 +951,297 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
       font-size: 16px;
     }
 
+    .reviews-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .rating-summary {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 24px;
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 14px;
+      padding: 24px;
+      align-items: center;
+    }
+
+    .rating-big {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rating-big strong {
+      font-family: var(--font-heading);
+      font-size: 42px;
+      line-height: 1;
+      color: var(--black);
+    }
+
+    .rating-big span {
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .stars-row {
+      display: inline-flex;
+      gap: 4px;
+      color: var(--orange);
+      font-size: 16px;
+    }
+
+    .stars-row.small {
+      font-size: 14px;
+    }
+
+    .rating-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .bar-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bar-label i {
+      color: var(--orange);
+      font-size: 12px;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 8px;
+      background: var(--white-grey);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--orange);
+      border-radius: 8px;
+    }
+
+    .bar-pct {
+      text-align: right;
+    }
+
+    .review-form,
+    .leave-comment-box {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--white);
+    }
+
+    .review-form h4,
+    .leave-comment-box h4 {
+      font-size: 20px;
+    }
+
+    .star-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .star-btn {
+      border: none;
+      background: transparent;
+      color: var(--light-grey);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 2px;
+      transition: color 0.15s ease;
+    }
+
+    .star-btn.is-selected {
+      color: var(--orange);
+    }
+
+    .rating-chosen {
+      font-size: 14px;
+      color: var(--dark-gray);
+      margin-left: 6px;
+    }
+
+    .review-form textarea,
+    .comment-form textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--grey);
+      border-radius: 8px;
+      font-size: 16px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .review-form textarea:focus,
+    .comment-form textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .comment-form textarea.is-invalid {
+      border-color: var(--red);
+    }
+
+    .reviews-list,
+    .disc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .review-card {
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .review-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .review-head > div {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .review-date,
+    .disc-date {
+      font-size: 14px;
+      color: var(--grey);
+    }
+
+    .review-comment,
+    .disc-body {
+      color: var(--dark-gray);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .discussion-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .disc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .disc-head h3 {
+      font-size: 26px;
+    }
+
+    .disc-count {
+      font-size: 15px;
+      color: var(--dark-gray);
+    }
+
+    .disc-item {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .disc-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .disc-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .role-badge {
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: var(--white-grey);
+      color: var(--dark-gray);
+      font-size: 13px;
+      text-transform: capitalize;
+    }
+
+    .comment-hint {
+      color: var(--dark-gray);
+      font-size: 15px;
+    }
+
+    .login-prompt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--white-grey);
+      font-size: 16px;
+      color: var(--dark-gray);
+    }
+
+    .comment-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .field-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-error {
+      color: var(--red);
+      font-size: 14px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
     @media (max-width: 980px) {
       .hero-grid,
       .body-grid {
@@ -817,7 +1262,9 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .instructor-card {
+      .instructor-card,
+      .rating-summary {
+        grid-template-columns: 1fr;
         flex-direction: column;
       }
     }
@@ -843,6 +1290,25 @@ export class CourseSinglePage implements OnInit {
   readonly enrollLoading = signal(false);
   readonly enrollError = signal('');
   readonly enrollSuccess = signal('');
+
+  readonly reviewLoading = signal(false);
+  readonly reviewError = signal('');
+  readonly reviewSuccess = signal('');
+
+  readonly discussionLoading = signal(false);
+  readonly discussionError = signal('');
+
+  readonly starLevels = [1, 2, 3, 4, 5];
+  readonly Math = Math;
+
+  readonly reviewForm = this.fb.nonNullable.group({
+    rating: [5, [Validators.required, Validators.min(1), Validators.max(5)]],
+    comment: ['', [Validators.required, Validators.minLength(3)]],
+  });
+
+  readonly discussionForm = this.fb.nonNullable.group({
+    content: ['', [Validators.required, Validators.minLength(2)]],
+  });
 
   readonly tabItems: Array<{ key: CourseTab; label: string }> = [
     { key: 'overview', label: 'Overview' },
@@ -925,6 +1391,67 @@ export class CourseSinglePage implements OnInit {
       default:
         return 'pi-paperclip';
     }
+  }
+
+  ratingPercent(star: number): number {
+    const payload = this.reviewsPayload();
+    if (!payload || payload.totalReviews === 0) return 0;
+    const count = payload.breakdown[star] ?? 0;
+    return Math.round((count / payload.totalReviews) * 100);
+  }
+
+  isInvalid(control: AbstractControl): boolean {
+    return control.invalid && (control.dirty || control.touched);
+  }
+
+  submitReview(courseId: number): void {
+    this.reviewError.set('');
+    this.reviewSuccess.set('');
+    if (this.reviewForm.invalid) {
+      this.reviewForm.markAllAsTouched();
+      this.reviewError.set('Please choose a rating and write at least 3 characters.');
+      return;
+    }
+
+    this.reviewLoading.set(true);
+    const { rating, comment } = this.reviewForm.getRawValue();
+    this.catalog.submitCourseReview(courseId, { rating, comment }).subscribe({
+      next: () => {
+        this.reviewLoading.set(false);
+        this.reviewSuccess.set('Your review has been saved.');
+        this.reviewForm.reset({ rating: 5, comment: '' });
+        this.catalog.getCourseReviews(courseId).subscribe({
+          next: (res) => this.reviewsPayload.set(res),
+          error: () => undefined,
+        });
+      },
+      error: (err: { error?: ApiErrorResponse }) => {
+        this.reviewLoading.set(false);
+        this.reviewError.set(err?.error?.error?.message ?? 'Could not submit review.');
+      },
+    });
+  }
+
+  submitDiscussion(courseId: number): void {
+    this.discussionError.set('');
+    if (this.discussionForm.invalid) {
+      this.discussionForm.markAllAsTouched();
+      return;
+    }
+
+    this.discussionLoading.set(true);
+    const { content } = this.discussionForm.getRawValue();
+    this.catalog.postCourseDiscussion(courseId, { content }).subscribe({
+      next: (res) => {
+        this.discussionLoading.set(false);
+        this.discussions.update((list) => [...list, res.discussion]);
+        this.discussionForm.reset({ content: '' });
+      },
+      error: (err: { error?: ApiErrorResponse }) => {
+        this.discussionLoading.set(false);
+        this.discussionError.set(err?.error?.error?.message ?? 'Could not post comment.');
+      },
+    });
   }
 
   goToAuth(): void {
