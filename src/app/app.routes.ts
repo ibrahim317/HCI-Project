@@ -53,6 +53,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'students/work',
+    title: 'EduPress — Assignment & Assessment',
+    loadComponent: () =>
+      import('./spaces/students/assignment-assessment.page').then(
+        ({ AssignmentAssessmentPage }) => AssignmentAssessmentPage,
+      ),
+  },
+  {
     path: 'instructors',
     loadComponent: () =>
       import('./spaces/instructors/instructors.page').then(
