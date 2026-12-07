@@ -101,6 +101,156 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
               </span>
             </article>
           </div>
+
+          <!-- Filter Tabs -->
+          <div class="filter-tabs" role="tablist" aria-label="Course filter">
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="activeTab() === 'all'"
+              (click)="selectTab('all')"
+            >
+              All Courses ({{ data.enrolledCourses.length }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="activeTab() === 'in_progress'"
+              (click)="selectTab('in_progress')"
+            >
+              In Progress ({{ data.kpis.inProgressCount }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="activeTab() === 'completed'"
+              (click)="selectTab('completed')"
+            >
+              Completed ({{ data.kpis.completedCount }})
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="activeTab() === 'grades'"
+              (click)="selectTab('grades')"
+            >
+              Grades Report
+            </button>
+          </div>
+
+          @if (activeTab() === 'grades') {
+            <div class="grades-report card-surface">
+              <div class="report-head">
+                <h2>Full Course Grades Report</h2>
+                <span class="overall-badge">
+                  Overall: {{ gradesPayload()?.overallAverage !== null && gradesPayload()?.overallAverage !== undefined ? gradesPayload()?.overallAverage + '%' : '—' }}
+                  ({{ gradesPayload()?.overallAverage | gradeLetter }})
+                </span>
+              </div>
+
+              @if (gradesLoading()) {
+                <p class="muted-note">Loading detailed grades...</p>
+              } @else if ((gradesPayload()?.courses ?? []).length === 0) {
+                <p class="muted-note">No graded courses available yet.</p>
+              } @else {
+                <div class="grades-course-list">
+                  @for (cg of gradesPayload()?.courses ?? []; track cg.courseId) {
+                    <div class="grade-course-block">
+                      <div class="gc-head">
+                        <div>
+                          <h3>{{ cg.courseTitle }}</h3>
+                          <span>Progress: {{ cg.progress }}%</span>
+                        </div>
+                        <span class="grade-pill">
+                          {{ cg.courseAverage !== null ? cg.courseAverage + '% (' + (cg.courseAverage | gradeLetter) + ')' : 'Not graded yet' }}
+                        </span>
+                      </div>
+
+                      <div class="gc-items">
+                        @for (a of cg.assignments; track a.assignmentId) {
+                          <div class="gc-row">
+                            <span><i class="pi pi-file-edit" aria-hidden="true"></i> {{ a.title }}</span>
+                            <span>{{ a.score !== null ? a.score + ' / ' + a.maxPoints : (a.status ?? 'Pending') }}</span>
+                          </div>
+                        }
+                        @for (q of cg.assessments; track q.assessmentId) {
+                          <div class="gc-row">
+                            <span><i class="pi pi-check-square" aria-hidden="true"></i> {{ q.title }}</span>
+                            <span>{{ q.score !== null && q.maxScore !== null ? q.score + ' / ' + q.maxScore : (q.status ?? 'Not taken') }}</span>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <!-- Enrolled Courses Grid -->
+            <div class="section-block">
+              <h2 class="block-title">My Enrolled Courses</h2>
+
+              @if (filteredCourses().length === 0) {
+                <div class="empty-courses card-surface">
+                  <p>No courses match this filter yet.</p>
+                  <a routerLink="/courses" class="btn-primary">Explore Catalog</a>
+                </div>
+              } @else {
+                <div class="enrolled-grid">
+                  @for (course of filteredCourses(); track course.id) {
+                    <article class="enrolled-card card-surface">
+                      <div class="ec-cover">
+                        <img [src]="getCourseCover(course)" [alt]="course.title" loading="lazy" />
+                        <span class="cat-badge">{{ course.categoryName }}</span>
+                      </div>
+
+                      <div class="ec-body">
+                        <div class="ec-top">
+                          <p class="ec-instructor">
+                            by <strong>{{ course.instructorName }}</strong>
+                          </p>
+                          <h3>{{ course.title }}</h3>
+                        </div>
+
+                        <div class="progress-wrap">
+                          <div class="progress-labels">
+                            <span>{{ course.progress }}% Complete</span>
+                            <span class="grade-tag">
+                              Grade:
+                              @if (course.averageGrade !== null) {
+                                {{ course.averageGrade }}% ({{ course.averageGrade | gradeLetter }})
+                              } @else {
+                                Pending
+                              }
+                            </span>
+                          </div>
+                          <div class="progress-track">
+                            <div
+                              class="progress-fill"
+                              [class.is-done]="course.status === 'completed'"
+                              [style.width.%]="course.progress"
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div class="ec-footer">
+                          <span class="status-chip" [class.is-done]="course.status === 'completed'">
+                            {{ course.status === 'completed' ? 'Completed' : 'In Progress' }}
+                          </span>
+                          <a
+                            [routerLink]="['/students/courses', course.id]"
+                            class="btn-primary ec-btn"
+                          >
+                            {{ course.status === 'completed' ? 'Review Course' : 'Continue Learning' }}
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </div>
+          }
         }
       </div>
     </section>
@@ -219,15 +369,306 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
       font-size: 14px;
     }
 
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .filter-pill {
+      padding: 10px 20px;
+      border-radius: 24px;
+      border: 1px solid var(--light-grey);
+      background: var(--white);
+      color: var(--dark-gray);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--white);
+    }
+
+    .section-block {
+      margin-bottom: 40px;
+    }
+
+    .block-title {
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+
+    .empty-courses {
+      padding: 36px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      color: var(--dark-gray);
+    }
+
+    .enrolled-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .enrolled-card {
+      display: flex;
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .enrolled-card:hover {
+      box-shadow: var(--shadow);
+      transform: translateY(-3px);
+    }
+
+    .ec-cover {
+      position: relative;
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--white-grey);
+    }
+
+    .ec-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cat-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--black);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .ec-body {
+      flex: 1;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .ec-top {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ec-instructor {
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .ec-instructor strong {
+      color: var(--black);
+      font-weight: 500;
+    }
+
+    .ec-top h3 {
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .grade-tag {
+      color: var(--black);
+      font-weight: 500;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 8px;
+      background: var(--light-grey);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 8px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.is-done {
+      background: var(--green);
+    }
+
+    .ec-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      padding: 4px 12px;
+      border-radius: 16px;
+      background: #fff2ea;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .status-chip.is-done {
+      background: #f0fbe9;
+      color: #2c6d0d;
+    }
+
+    .ec-btn {
+      height: 40px;
+      padding: 8px 18px;
+      font-size: 15px;
+    }
+
+    .grades-report {
+      padding: 28px;
+      margin-bottom: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .report-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .report-head h2 {
+      font-size: 24px;
+    }
+
+    .overall-badge,
+    .grade-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: #fff2ea;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .grades-course-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .grade-course-block {
+      border: 1px solid var(--light-grey);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gc-head h3 {
+      font-size: 19px;
+    }
+
+    .gc-head span {
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .gc-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--white-grey);
+      padding-top: 10px;
+    }
+
+    .gc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 15px;
+      color: var(--dark-gray);
+    }
+
+    .gc-row i {
+      color: var(--primary);
+      margin-right: 6px;
+    }
+
+    .muted-note {
+      color: var(--dark-gray);
+      font-size: 16px;
+    }
+
     @media (max-width: 1024px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .enrolled-grid {
+        grid-template-columns: 1fr;
       }
     }
 
     @media (max-width: 600px) {
       .kpi-grid {
         grid-template-columns: 1fr;
+      }
+
+      .enrolled-card {
+        flex-direction: column;
+      }
+
+      .ec-cover {
+        width: 100%;
+        height: 180px;
       }
     }
   `,
