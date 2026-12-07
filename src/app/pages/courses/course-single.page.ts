@@ -153,7 +153,188 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
       <section class="course-body-section">
         <div class="edupress-container body-grid">
           <div class="body-main">
-            <p class="placeholder-note">Course tabs and discussions loading...</p>
+            <!-- Tabs Card -->
+            <div class="tabs-shell card-surface">
+              <div class="tabs-bar" role="tablist" aria-label="Course information tabs">
+                @for (tab of tabItems; track tab.key) {
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tab-btn"
+                    [class.is-active]="activeTab() === tab.key"
+                    [attr.aria-selected]="activeTab() === tab.key"
+                    (click)="activeTab.set(tab.key)"
+                  >
+                    {{ tab.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="tab-panel">
+                @if (activeTab() === 'overview') {
+                  <div class="overview-panel">
+                    <h3>Course Overview</h3>
+                    <p class="overview-desc">{{ data.course.description }}</p>
+
+                    <div class="overview-highlights">
+                      <h4>What you'll learn in this course</h4>
+                      <ul>
+                        <li>
+                          <i class="pi pi-check-circle" aria-hidden="true"></i>
+                          Structured modules covering {{ data.course.lessonCount }} interactive lessons
+                        </li>
+                        <li>
+                          <i class="pi pi-check-circle" aria-hidden="true"></i>
+                          Hands-on assignments with instructor feedback and grading
+                        </li>
+                        <li>
+                          <i class="pi pi-check-circle" aria-hidden="true"></i>
+                          Online timed assessments and real-time completion tracking
+                        </li>
+                        <li>
+                          <i class="pi pi-check-circle" aria-hidden="true"></i>
+                          Downloadable lecture slides, starter kits, and reading guides
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                } @else if (activeTab() === 'curriculum') {
+                  <div class="curriculum-panel">
+                    <p class="curr-intro">
+                      Explore {{ data.curriculum.length }} modules and {{ data.course.lessonCount }}
+                      lessons designed for {{ data.course.level }} learners.
+                    </p>
+
+                    @if (data.curriculum.length === 0 && data.ungroupedLessons.length === 0) {
+                      <p class="muted-empty">No lessons published in this course yet.</p>
+                    } @else {
+                      <div class="accordion-list">
+                        @for (mod of data.curriculum; track mod.id) {
+                          <div class="accordion-item">
+                            <button
+                              type="button"
+                              class="accordion-header"
+                              [attr.aria-expanded]="isModuleOpen(mod.id)"
+                              (click)="toggleModule(mod.id)"
+                            >
+                              <span class="acc-title-wrap">
+                                <i
+                                  class="pi"
+                                  [class.pi-angle-down]="isModuleOpen(mod.id)"
+                                  [class.pi-angle-right]="!isModuleOpen(mod.id)"
+                                  aria-hidden="true"
+                                ></i>
+                                <strong>{{ mod.title }}</strong>
+                              </span>
+                              <span class="acc-meta">
+                                {{ mod.lessons.length }} Lessons &bull; {{ moduleDuration(mod.lessons) }} Mins
+                              </span>
+                            </button>
+
+                            @if (isModuleOpen(mod.id)) {
+                              <div class="accordion-body">
+                                @for (lesson of mod.lessons; track lesson.id) {
+                                  <div class="lesson-row">
+                                    <div class="lesson-left">
+                                      <i class="pi" [class]="lessonIcon(lesson.materialType)" aria-hidden="true"></i>
+                                      <span class="lesson-name">{{ lesson.title }}</span>
+                                    </div>
+                                    <div class="lesson-right">
+                                      @if (lesson.isPreview) {
+                                        <span class="preview-pill">Preview</span>
+                                      }
+                                      <span class="lesson-dur">{{ lesson.durationMinutes }}:00</span>
+                                    </div>
+                                  </div>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+
+                        @if (data.ungroupedLessons.length > 0) {
+                          <div class="accordion-item">
+                            <div class="accordion-header static-header">
+                              <strong>Additional Lessons</strong>
+                              <span class="acc-meta">{{ data.ungroupedLessons.length }} Lessons</span>
+                            </div>
+                            <div class="accordion-body">
+                              @for (lesson of data.ungroupedLessons; track lesson.id) {
+                                <div class="lesson-row">
+                                  <div class="lesson-left">
+                                    <i class="pi" [class]="lessonIcon(lesson.materialType)" aria-hidden="true"></i>
+                                    <span class="lesson-name">{{ lesson.title }}</span>
+                                  </div>
+                                  <div class="lesson-right">
+                                    @if (lesson.isPreview) {
+                                      <span class="preview-pill">Preview</span>
+                                    }
+                                    <span class="lesson-dur">{{ lesson.durationMinutes }}:00</span>
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else if (activeTab() === 'instructor') {
+                  <div class="instructor-panel">
+                    <div class="instructor-card">
+                      <div class="instructor-avatar">{{ instructorInitials() }}</div>
+                      <div class="instructor-info">
+                        <h3>{{ data.course.instructor.name }}</h3>
+                        <p class="instructor-role">EduPress Lead Instructor</p>
+                        <p class="instructor-bio">
+                          {{ data.course.instructor.bio || 'Experienced educator crafting structured, project-driven courses on EduPress.' }}
+                        </p>
+                        <div class="instructor-stats">
+                          <span>
+                            <i class="pi pi-users" aria-hidden="true"></i>
+                            {{ data.course.studentCount }} Students
+                          </span>
+                          <span>
+                            <i class="pi pi-book" aria-hidden="true"></i>
+                            {{ data.course.instructor.courseCount }} Courses
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                } @else if (activeTab() === 'faqs') {
+                  <div class="faqs-panel">
+                    <div class="accordion-list">
+                      @for (faq of faqs; track faq.question; let idx = $index) {
+                        <div class="accordion-item">
+                          <button
+                            type="button"
+                            class="accordion-header"
+                            [attr.aria-expanded]="openFaqIndex() === idx"
+                            (click)="toggleFaq(idx)"
+                          >
+                            <strong [class.is-orange]="openFaqIndex() === idx">{{ faq.question }}</strong>
+                            <i
+                              class="pi"
+                              [class.pi-angle-up]="openFaqIndex() === idx"
+                              [class.pi-angle-down]="openFaqIndex() !== idx"
+                              aria-hidden="true"
+                            ></i>
+                          </button>
+                          @if (openFaqIndex() === idx) {
+                            <div class="faq-answer">{{ faq.answer }}</div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <div class="reviews-panel">
+                    <p class="muted-empty">Reviews loading...</p>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
           <div class="body-spacer" aria-hidden="true"></div>
         </div>
@@ -350,6 +531,272 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
       gap: 40px;
     }
 
+    .tabs-shell {
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-bottom: 1px solid var(--light-grey);
+      background: var(--white);
+    }
+
+    .tab-btn {
+      padding: 18px 12px;
+      border: none;
+      border-right: 1px solid var(--light-grey);
+      background: var(--white);
+      font-family: var(--font-heading);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--black);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tab-btn:last-child {
+      border-right: none;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+    }
+
+    .tab-btn.is-active {
+      background: var(--white-grey);
+      color: var(--primary);
+    }
+
+    .tab-panel {
+      padding: 30px;
+      background: var(--white-grey);
+    }
+
+    .overview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .overview-panel h3 {
+      font-size: 24px;
+    }
+
+    .overview-desc {
+      color: var(--dark-gray);
+      line-height: 1.7;
+    }
+
+    .overview-highlights h4 {
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+
+    .overview-highlights ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .overview-highlights li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--dark-gray);
+      font-size: 16px;
+    }
+
+    .overview-highlights i {
+      color: var(--green);
+      font-size: 16px;
+    }
+
+    .curr-intro {
+      color: var(--dark-gray);
+      margin-bottom: 18px;
+      font-size: 16px;
+    }
+
+    .accordion-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .accordion-item {
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      font-size: 17px;
+      color: var(--black);
+      cursor: pointer;
+    }
+
+    .accordion-header.static-header {
+      cursor: default;
+    }
+
+    .acc-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .acc-meta {
+      color: var(--dark-gray);
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .accordion-body {
+      border-top: 1px solid var(--light-grey);
+    }
+
+    .lesson-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--white-grey);
+      font-size: 16px;
+    }
+
+    .lesson-row:last-child {
+      border-bottom: none;
+    }
+
+    .lesson-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--black);
+    }
+
+    .lesson-left i {
+      color: var(--grey);
+      font-size: 15px;
+    }
+
+    .lesson-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .preview-pill {
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--blue);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .lesson-dur {
+      color: var(--dark-gray);
+      font-size: 14px;
+    }
+
+    .instructor-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .instructor-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--white);
+      font-family: var(--font-heading);
+      font-size: 26px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .instructor-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .instructor-info h3 {
+      font-size: 22px;
+    }
+
+    .instructor-role {
+      font-size: 15px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .instructor-bio {
+      color: var(--dark-gray);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .instructor-stats {
+      display: flex;
+      gap: 20px;
+      margin-top: 4px;
+      color: var(--dark-gray);
+      font-size: 15px;
+    }
+
+    .instructor-stats span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .instructor-stats i {
+      color: var(--primary);
+    }
+
+    .is-orange {
+      color: var(--primary);
+    }
+
+    .faq-answer {
+      padding: 0 20px 18px;
+      color: var(--dark-gray);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .muted-empty {
+      color: var(--dark-gray);
+      font-size: 16px;
+    }
+
     @media (max-width: 980px) {
       .hero-grid,
       .body-grid {
@@ -362,6 +809,16 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
 
       .body-spacer {
         display: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .tabs-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .instructor-card {
+        flex-direction: column;
       }
     }
   `,
@@ -381,13 +838,50 @@ export class CourseSinglePage implements OnInit {
   readonly discussions = signal<CourseDiscussion[]>([]);
 
   readonly activeTab = signal<CourseTab>('overview');
+  readonly openModuleIds = signal<number[]>([]);
+  readonly openFaqIndex = signal<number | null>(0);
   readonly enrollLoading = signal(false);
   readonly enrollError = signal('');
   readonly enrollSuccess = signal('');
 
+  readonly tabItems: Array<{ key: CourseTab; label: string }> = [
+    { key: 'overview', label: 'Overview' },
+    { key: 'curriculum', label: 'Curriculum' },
+    { key: 'instructor', label: 'Instructor' },
+    { key: 'faqs', label: 'FAQs' },
+    { key: 'reviews', label: 'Reviews' },
+  ];
+
+  readonly faqs = [
+    {
+      question: 'What Does Royalty Free Mean?',
+      answer:
+        'All downloadable templates, starter kits, and UI assets included in this course can be used freely across your academic and portfolio projects without extra licensing fees.',
+    },
+    {
+      question: 'How do assignments and online assessments work?',
+      answer:
+        'Once enrolled, you can upload assignment deliverables and complete timed quizzes directly from your Student Dashboard or the Course Learning workspace.',
+    },
+    {
+      question: 'Can I track my lesson completion and grades?',
+      answer:
+        'Yes. Marking lessons complete updates your course progress bar automatically, and graded submissions appear in your Student Dashboard.',
+    },
+  ];
+
   readonly coverUrl = computed(() => {
     const c = this.detail()?.course;
     return c ? this.catalog.getCourseCover(c) : '/assets/course-1.png';
+  });
+
+  readonly instructorInitials = computed(() => {
+    const name = this.detail()?.course.instructor.name ?? 'EP';
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
   });
 
   ngOnInit(): void {
@@ -400,6 +894,37 @@ export class CourseSinglePage implements OnInit {
       }
       this.loadCourse(id);
     });
+  }
+
+  isModuleOpen(moduleId: number): boolean {
+    return this.openModuleIds().includes(moduleId);
+  }
+
+  toggleModule(moduleId: number): void {
+    this.openModuleIds.update((ids) =>
+      ids.includes(moduleId) ? ids.filter((id) => id !== moduleId) : [...ids, moduleId],
+    );
+  }
+
+  toggleFaq(idx: number): void {
+    this.openFaqIndex.update((curr) => (curr === idx ? null : idx));
+  }
+
+  moduleDuration(lessons: Array<{ durationMinutes: number }>): number {
+    return lessons.reduce((sum, lesson) => sum + (lesson.durationMinutes || 0), 0);
+  }
+
+  lessonIcon(materialType: string): string {
+    switch (materialType) {
+      case 'video':
+        return 'pi-play-circle';
+      case 'reading':
+        return 'pi-file';
+      case 'multimedia':
+        return 'pi-desktop';
+      default:
+        return 'pi-paperclip';
+    }
   }
 
   goToAuth(): void {
@@ -446,6 +971,7 @@ export class CourseSinglePage implements OnInit {
     this.catalog.getCourseDetail(courseId).subscribe({
       next: (res) => {
         this.detail.set(res);
+        this.openModuleIds.set(res.curriculum.slice(0, 1).map((m) => m.id));
         this.loading.set(false);
       },
       error: () => {
