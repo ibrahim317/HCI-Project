@@ -45,6 +45,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'students/courses/:courseId',
+    title: 'EduPress — Course Learning',
+    loadComponent: () =>
+      import('./spaces/students/course-learning.page').then(
+        ({ CourseLearningPage }) => CourseLearningPage,
+      ),
+  },
+  {
     path: 'instructors',
     loadComponent: () =>
       import('./spaces/instructors/instructors.page').then(
