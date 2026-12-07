@@ -142,6 +142,184 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
                   <p>Check back soon or review your course assignments and assessments.</p>
                 </div>
               }
+
+              <!-- Lesson Content Tabs -->
+              @if (activeLesson(); as lesson) {
+                <div class="content-tabs card-surface">
+                  <div class="tabs-bar" role="tablist" aria-label="Lesson materials tabs">
+                    <button
+                      type="button"
+                      class="tab-btn"
+                      [class.is-active]="activeTab() === 'overview'"
+                      (click)="activeTab.set('overview')"
+                    >
+                      Overview &amp; Readings
+                    </button>
+                    <button
+                      type="button"
+                      class="tab-btn"
+                      [class.is-active]="activeTab() === 'materials'"
+                      (click)="activeTab.set('materials')"
+                    >
+                      Downloadable Materials ({{ lesson.attachments.length }})
+                    </button>
+                    <button
+                      type="button"
+                      class="tab-btn"
+                      [class.is-active]="activeTab() === 'work'"
+                      (click)="activeTab.set('work')"
+                    >
+                      Assignments &amp; Quizzes
+                    </button>
+                    <button
+                      type="button"
+                      class="tab-btn"
+                      [class.is-active]="activeTab() === 'qa'"
+                      (click)="activeTab.set('qa')"
+                    >
+                      Q&amp;A Discussion ({{ discussions().length }})
+                    </button>
+                  </div>
+
+                  <div class="tab-panel">
+                    @if (activeTab() === 'overview') {
+                      <div class="reading-panel">
+                        <h3>Lesson Reading &amp; Key Concepts</h3>
+                        <p class="reading-body">
+                          {{ lesson.content || data.course.description || 'Review the lesson media above and download attached materials for practice.' }}
+                        </p>
+                      </div>
+                    } @else if (activeTab() === 'materials') {
+                      <div class="materials-panel">
+                        <h3>Course Materials &amp; Attachments</h3>
+                        @if (lesson.attachments.length === 0) {
+                          <p class="muted-text">No downloadable attachments for this lesson.</p>
+                        } @else {
+                          <div class="attachment-list">
+                            @for (att of lesson.attachments; track att.id) {
+                              <div class="attachment-row">
+                                <div class="att-info">
+                                  <span class="att-icon"><i class="pi pi-file" aria-hidden="true"></i></span>
+                                  <div>
+                                    <strong>{{ att.fileName }}</strong>
+                                    <span>{{ formatFileSize(att.fileSizeBytes) }} &bull; {{ att.mimeType }}</span>
+                                  </div>
+                                </div>
+                                <a
+                                  [href]="att.fileUrl"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download
+                                  class="btn-outline att-dl-btn"
+                                >
+                                  <i class="pi pi-download" aria-hidden="true"></i>
+                                  Download
+                                </a>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else if (activeTab() === 'work') {
+                      <div class="work-panel">
+                        <h3>Assignments &amp; Assessments</h3>
+                        @if (data.assignments.length === 0 && data.assessments.length === 0) {
+                          <p class="muted-text">No assignments or quizzes assigned to this course yet.</p>
+                        } @else {
+                          <div class="work-cards">
+                            @for (a of data.assignments; track a.id) {
+                              <div class="work-item-row">
+                                <div>
+                                  <span class="work-kind">Assignment</span>
+                                  <strong>{{ a.title }}</strong>
+                                  <span class="work-sub">
+                                    Max {{ a.maxPoints }} pts
+                                    @if (a.dueDate) {
+                                      &bull; Due {{ a.dueDate | date: 'mediumDate' }}
+                                    }
+                                    @if (a.submissionScore !== null) {
+                                      &bull; Score: {{ a.submissionScore }}/{{ a.maxPoints }}
+                                    }
+                                  </span>
+                                </div>
+                                <a
+                                  routerLink="/students/work"
+                                  [queryParams]="{ assignmentId: a.id }"
+                                  class="btn-primary work-open-btn"
+                                >
+                                  {{ a.submissionId ? 'View Submission' : 'Submit Assignment' }}
+                                </a>
+                              </div>
+                            }
+                            @for (q of data.assessments; track q.id) {
+                              <div class="work-item-row">
+                                <div>
+                                  <span class="work-kind is-quiz">Assessment Quiz</span>
+                                  <strong>{{ q.title }}</strong>
+                                  <span class="work-sub">
+                                    {{ q.timeLimitMinutes }} min &bull; Passing {{ q.passingScore }}%
+                                    @if (q.latestScore !== null && q.latestMaxScore !== null) {
+                                      &bull; Latest: {{ q.latestScore }}/{{ q.latestMaxScore }}
+                                    }
+                                  </span>
+                                </div>
+                                <a
+                                  routerLink="/students/work"
+                                  [queryParams]="{ assessmentId: q.id }"
+                                  class="btn-primary work-open-btn"
+                                >
+                                  {{ q.latestStatus ? 'Retake / Results' : 'Take Quiz' }}
+                                </a>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <div class="qa-panel">
+                        <h3>Lesson Q&amp;A Discussion</h3>
+
+                        @if (discussions().length === 0) {
+                          <p class="muted-text">No questions for this lesson yet. Ask the first one below!</p>
+                        } @else {
+                          <div class="qa-list">
+                            @for (item of discussions(); track item.id) {
+                              <article class="qa-item">
+                                <div class="qa-head">
+                                  <div>
+                                    <strong>{{ item.userName }}</strong>
+                                    <span class="qa-role">{{ item.userRole }}</span>
+                                  </div>
+                                  <span class="qa-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                                </div>
+                                <p>{{ item.content }}</p>
+                              </article>
+                            }
+                          </div>
+                        }
+
+                        <form [formGroup]="qaForm" (ngSubmit)="submitQuestion(data.course.id, lesson.id)" class="qa-form" novalidate>
+                          <textarea
+                            rows="3"
+                            formControlName="content"
+                            placeholder="Ask a question about this lesson..."
+                            [class.is-invalid]="isInvalid(qaForm.controls.content)"
+                          ></textarea>
+                          @if (isInvalid(qaForm.controls.content)) {
+                            <span class="field-error">Please type your question first.</span>
+                          }
+                          @if (discussionError()) {
+                            <span class="field-error">{{ discussionError() }}</span>
+                          }
+                          <button type="submit" class="btn-primary" [disabled]="discussionLoading()">
+                            {{ discussionLoading() ? 'Posting...' : 'Post Question' }}
+                          </button>
+                        </form>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
             </div>
 
             <!-- Curriculum Sidebar -->
@@ -756,6 +934,213 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
       color: #2c6d0d;
     }
 
+    .content-tabs {
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--light-grey);
+    }
+
+    .tab-btn {
+      padding: 16px 10px;
+      border: none;
+      border-right: 1px solid var(--light-grey);
+      background: var(--white);
+      font-family: var(--font-heading);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--black);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tab-btn:last-child {
+      border-right: none;
+    }
+
+    .tab-btn.is-active {
+      background: var(--white-grey);
+      color: var(--primary);
+    }
+
+    .tab-panel {
+      padding: 26px;
+      background: var(--white-grey);
+    }
+
+    .reading-panel,
+    .materials-panel,
+    .work-panel,
+    .qa-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-panel h3 {
+      font-size: 20px;
+    }
+
+    .reading-body,
+    .muted-text {
+      color: var(--dark-gray);
+      font-size: 16px;
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    .attachment-list,
+    .work-cards,
+    .qa-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .attachment-row,
+    .work-item-row,
+    .qa-item {
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .qa-item {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .att-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .att-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #fff2ea;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .att-info strong,
+    .work-item-row strong {
+      display: block;
+      font-size: 16px;
+      color: var(--black);
+    }
+
+    .att-info span,
+    .work-sub {
+      display: block;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .att-dl-btn,
+    .work-open-btn {
+      height: 40px;
+      padding: 0 16px;
+      font-size: 15px;
+    }
+
+    .work-kind {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: #fff2ea;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .work-kind.is-quiz {
+      background: #eef6ff;
+      color: var(--blue);
+    }
+
+    .qa-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .qa-head > div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qa-role {
+      padding: 2px 9px;
+      border-radius: 12px;
+      background: var(--white-grey);
+      color: var(--dark-gray);
+      font-size: 12px;
+      text-transform: capitalize;
+    }
+
+    .qa-date {
+      font-size: 13px;
+      color: var(--grey);
+    }
+
+    .qa-item p {
+      color: var(--dark-gray);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .qa-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--white);
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .qa-form textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--grey);
+      border-radius: 8px;
+      font-size: 15px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .qa-form textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .qa-form textarea.is-invalid {
+      border-color: var(--red);
+    }
+
+    .field-error {
+      color: var(--red);
+      font-size: 14px;
+    }
+
     @media (max-width: 1024px) {
       .workspace-grid {
         grid-template-columns: 1fr;
@@ -763,6 +1148,12 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
 
       .workspace-sidebar {
         position: static;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .tabs-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   `,
@@ -920,6 +1311,35 @@ export class CourseLearningPage implements OnInit {
 
   isInvalid(control: AbstractControl): boolean {
     return control.invalid && (control.dirty || control.touched);
+  }
+
+  formatFileSize(bytes: number): string {
+    if (!bytes || bytes <= 0) return 'File';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  submitQuestion(courseId: number, lessonId: number): void {
+    this.discussionError.set('');
+    if (this.qaForm.invalid) {
+      this.qaForm.markAllAsTouched();
+      return;
+    }
+
+    this.discussionLoading.set(true);
+    const { content } = this.qaForm.getRawValue();
+    this.catalog.postCourseDiscussion(courseId, { lessonId, content }).subscribe({
+      next: (res) => {
+        this.discussionLoading.set(false);
+        this.discussions.update((list) => [...list, res.discussion]);
+        this.qaForm.reset({ content: '' });
+      },
+      error: (err: { error?: ApiErrorResponse }) => {
+        this.discussionLoading.set(false);
+        this.discussionError.set(err?.error?.error?.message ?? 'Could not post question.');
+      },
+    });
   }
 
   private loadLearning(courseId: number): void {
