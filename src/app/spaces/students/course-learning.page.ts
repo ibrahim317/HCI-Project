@@ -146,7 +146,172 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
 
             <!-- Curriculum Sidebar -->
             <aside class="workspace-sidebar">
-              <div class="state-card card-surface">Sidebar loading...</div>
+              <!-- Course Progress -->
+              <div class="sidebar-card card-surface">
+                <div class="progress-head">
+                  <h3>Course Progress</h3>
+                  <span class="progress-pct" [class.is-done]="data.enrollment.progress === 100">
+                    {{ data.enrollment.progress }}%
+                  </span>
+                </div>
+                <p class="progress-sub">
+                  {{ data.enrollment.completedLessons }} of {{ data.enrollment.totalLessons }} Lessons Completed
+                </p>
+                <div class="progress-track">
+                  <div
+                    class="progress-fill"
+                    [class.is-done]="data.enrollment.progress === 100"
+                    [style.width.%]="data.enrollment.progress"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Course Curriculum Accordion -->
+              <div class="sidebar-card card-surface">
+                <h3 class="sidebar-title">Course Curriculum</h3>
+
+                <div class="module-list">
+                  @for (mod of data.modules; track mod.id) {
+                    <div class="mod-box">
+                      <button
+                        type="button"
+                        class="mod-header"
+                        [attr.aria-expanded]="isModuleOpen(mod.id)"
+                        (click)="toggleModule(mod.id)"
+                      >
+                        <span class="mod-title">
+                          <i
+                            class="pi"
+                            [class.pi-angle-down]="isModuleOpen(mod.id)"
+                            [class.pi-angle-right]="!isModuleOpen(mod.id)"
+                            aria-hidden="true"
+                          ></i>
+                          {{ mod.title }}
+                        </span>
+                        <span class="mod-count">
+                          {{ completedCount(mod.lessons) }}/{{ mod.lessons.length }}
+                        </span>
+                      </button>
+
+                      @if (isModuleOpen(mod.id)) {
+                        <div class="mod-lessons">
+                          @for (lesson of mod.lessons; track lesson.id) {
+                            <button
+                              type="button"
+                              class="curr-lesson-btn"
+                              [class.is-active]="activeLesson()?.id === lesson.id"
+                              (click)="selectLesson(lesson)"
+                            >
+                              <div class="cl-left">
+                                <span
+                                  class="cl-status-dot"
+                                  [class.is-done]="lesson.completed"
+                                  [class.is-playing]="activeLesson()?.id === lesson.id && !lesson.completed"
+                                >
+                                  @if (lesson.completed) {
+                                    <i class="pi pi-check" aria-hidden="true"></i>
+                                  } @else if (activeLesson()?.id === lesson.id) {
+                                    <i class="pi pi-play" aria-hidden="true"></i>
+                                  }
+                                </span>
+                                <div class="cl-text">
+                                  <strong>{{ lesson.title }}</strong>
+                                  <span>{{ lesson.materialType }} &bull; {{ lesson.durationMinutes }} min</span>
+                                </div>
+                              </div>
+                              <span
+                                class="cl-badge"
+                                [class.is-done]="lesson.completed"
+                                [class.is-playing]="activeLesson()?.id === lesson.id && !lesson.completed"
+                              >
+                                {{
+                                  lesson.completed
+                                    ? 'Done'
+                                    : activeLesson()?.id === lesson.id
+                                      ? 'Playing'
+                                      : 'Pending'
+                                }}
+                              </span>
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (data.ungroupedLessons.length > 0) {
+                    <div class="mod-box">
+                      <div class="mod-header static">
+                        <span class="mod-title">Additional Lessons</span>
+                        <span class="mod-count">
+                          {{ completedCount(data.ungroupedLessons) }}/{{ data.ungroupedLessons.length }}
+                        </span>
+                      </div>
+                      <div class="mod-lessons">
+                        @for (lesson of data.ungroupedLessons; track lesson.id) {
+                          <button
+                            type="button"
+                            class="curr-lesson-btn"
+                            [class.is-active]="activeLesson()?.id === lesson.id"
+                            (click)="selectLesson(lesson)"
+                          >
+                            <div class="cl-left">
+                              <span class="cl-status-dot" [class.is-done]="lesson.completed">
+                                @if (lesson.completed) {
+                                  <i class="pi pi-check" aria-hidden="true"></i>
+                                }
+                              </span>
+                              <div class="cl-text">
+                                <strong>{{ lesson.title }}</strong>
+                                <span>{{ lesson.materialType }} &bull; {{ lesson.durationMinutes }} min</span>
+                              </div>
+                            </div>
+                            <span class="cl-badge" [class.is-done]="lesson.completed">
+                              {{ lesson.completed ? 'Done' : activeLesson()?.id === lesson.id ? 'Playing' : 'Pending' }}
+                            </span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                @if (data.assignments.length > 0 || data.assessments.length > 0) {
+                  <div class="quick-work-list">
+                    <h4>Coursework</h4>
+                    @for (a of data.assignments; track a.id) {
+                      <a
+                        routerLink="/students/work"
+                        [queryParams]="{ assignmentId: a.id }"
+                        class="work-jump-link"
+                      >
+                        <div>
+                          <strong>{{ a.title }}</strong>
+                          <span>Assignment &bull; {{ a.maxPoints }} pts</span>
+                        </div>
+                        <span class="work-pill" [class.is-done]="a.submissionStatus === 'graded'">
+                          {{ a.submissionStatus ?? 'Pending' }}
+                        </span>
+                      </a>
+                    }
+                    @for (q of data.assessments; track q.id) {
+                      <a
+                        routerLink="/students/work"
+                        [queryParams]="{ assessmentId: q.id }"
+                        class="work-jump-link"
+                      >
+                        <div>
+                          <strong>{{ q.title }}</strong>
+                          <span>Quiz &bull; {{ q.timeLimitMinutes }} min</span>
+                        </div>
+                        <span class="work-pill" [class.is-done]="q.latestStatus === 'graded'">
+                          {{ q.latestStatus ?? 'Start' }}
+                        </span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
             </aside>
           </div>
         }
@@ -336,11 +501,268 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
       display: flex;
       flex-direction: column;
       gap: 20px;
+      position: sticky;
+      top: 92px;
+    }
+
+    .sidebar-card {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-head h3,
+    .sidebar-title {
+      font-size: 20px;
+    }
+
+    .progress-pct {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .progress-pct.is-done {
+      color: var(--green);
+    }
+
+    .progress-sub {
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 8px;
+      background: var(--light-grey);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 8px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.is-done {
+      background: var(--green);
+    }
+
+    .module-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mod-box {
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .mod-header {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      background: var(--white-grey);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--black);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .mod-header.static {
+      cursor: default;
+    }
+
+    .mod-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mod-count {
+      font-size: 13px;
+      color: var(--dark-gray);
+      white-space: nowrap;
+    }
+
+    .mod-lessons {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .curr-lesson-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-top: 1px solid var(--white-grey);
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .curr-lesson-btn:hover {
+      background: #fff9f5;
+    }
+
+    .curr-lesson-btn.is-active {
+      background: #fff2ea;
+    }
+
+    .cl-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .cl-status-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--light-grey);
+      background: var(--white);
+      color: var(--grey);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .cl-status-dot.is-done {
+      border-color: var(--green);
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .cl-status-dot.is-playing {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .cl-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .cl-text strong {
+      font-size: 14px;
+      color: var(--black);
+      font-weight: 500;
+    }
+
+    .cl-text span {
+      font-size: 12px;
+      color: var(--dark-gray);
+      text-transform: capitalize;
+    }
+
+    .cl-badge {
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: var(--white-grey);
+      color: var(--dark-gray);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .cl-badge.is-done {
+      background: #f0fbe9;
+      color: #2c6d0d;
+    }
+
+    .cl-badge.is-playing {
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .quick-work-list {
+      border-top: 1px solid var(--light-grey);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-work-list h4 {
+      font-size: 16px;
+    }
+
+    .work-jump-link {
+      padding: 10px 12px;
+      border: 1px solid var(--light-grey);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .work-jump-link:hover {
+      border-color: var(--primary);
+    }
+
+    .work-jump-link strong {
+      display: block;
+      font-size: 14px;
+      color: var(--black);
+    }
+
+    .work-jump-link span {
+      font-size: 12px;
+      color: var(--dark-gray);
+    }
+
+    .work-pill {
+      padding: 3px 10px;
+      border-radius: 12px;
+      background: #fff2ea;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: capitalize;
+      white-space: nowrap;
+    }
+
+    .work-pill.is-done {
+      background: #f0fbe9;
+      color: #2c6d0d;
     }
 
     @media (max-width: 1024px) {
       .workspace-grid {
         grid-template-columns: 1fr;
+      }
+
+      .workspace-sidebar {
+        position: static;
       }
     }
   `,
@@ -418,6 +840,20 @@ export class CourseLearningPage implements OnInit {
   selectLesson(lesson: LearningLesson): void {
     this.activeLessonId.set(lesson.id);
     this.loadLessonDiscussions(this.courseId(), lesson.id);
+  }
+
+  isModuleOpen(moduleId: number): boolean {
+    return this.openModuleIds().includes(moduleId);
+  }
+
+  toggleModule(moduleId: number): void {
+    this.openModuleIds.update((ids) =>
+      ids.includes(moduleId) ? ids.filter((id) => id !== moduleId) : [...ids, moduleId],
+    );
+  }
+
+  completedCount(lessons: LearningLesson[]): number {
+    return lessons.filter((l) => l.completed).length;
   }
 
   goToNextLesson(): void {
