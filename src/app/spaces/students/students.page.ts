@@ -251,6 +251,82 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
               }
             </div>
           }
+
+          <!-- Bottom Two-Column Panels: Upcoming Deadlines & Recent Grades -->
+          <div class="bottom-panels">
+            <section class="panel-card card-surface">
+              <div class="panel-head">
+                <h2>Upcoming Deadlines</h2>
+                <a routerLink="/students/work" class="panel-link">Open Workspace</a>
+              </div>
+
+              @if (data.upcomingDeadlines.length === 0) {
+                <p class="muted-note">You're all caught up! No pending assignments or quizzes.</p>
+              } @else {
+                <div class="panel-list">
+                  @for (item of data.upcomingDeadlines; track item.type + '-' + item.id) {
+                    <a
+                      routerLink="/students/work"
+                      [queryParams]="item.type === 'assignment' ? { assignmentId: item.id } : { assessmentId: item.id }"
+                      class="deadline-row"
+                    >
+                      <div class="dl-info">
+                        <div class="dl-title-line">
+                          <span class="type-pill" [class.is-quiz]="item.type === 'assessment'">
+                            {{ item.type === 'assignment' ? 'Assignment' : 'Assessment' }}
+                          </span>
+                          <strong>{{ item.title }}</strong>
+                        </div>
+                        <span class="dl-course">{{ item.courseTitle }}</span>
+                      </div>
+
+                      <div class="dl-meta">
+                        <span class="dl-due">
+                          <i class="pi pi-calendar" aria-hidden="true"></i>
+                          {{ item.dueDate ? (item.dueDate | date: 'mediumDate') : 'No due date' }}
+                        </span>
+                        <span class="dl-pts">{{ item.maxPoints }} pts</span>
+                      </div>
+                    </a>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="panel-card card-surface">
+              <div class="panel-head">
+                <h2>Recent Grades</h2>
+                <button type="button" class="panel-link-btn" (click)="selectTab('grades')">
+                  View Full Report
+                </button>
+              </div>
+
+              @if (data.recentGrades.length === 0) {
+                <p class="muted-note">No graded submissions yet.</p>
+              } @else {
+                <div class="panel-list">
+                  @for (grade of data.recentGrades; track grade.type + '-' + grade.id) {
+                    <article class="grade-row">
+                      <div class="gr-top">
+                        <div>
+                          <strong>{{ grade.title }}</strong>
+                          <span class="gr-course">{{ grade.courseTitle }}</span>
+                        </div>
+                        <span class="gr-score">
+                          {{ grade.score }} / {{ grade.maxScore }}
+                          ({{ gradePercentage(grade.score, grade.maxScore) }}% &bull;
+                          {{ gradePercentage(grade.score, grade.maxScore) | gradeLetter }})
+                        </span>
+                      </div>
+                      @if (grade.feedback) {
+                        <p class="gr-feedback">{{ grade.feedback }}</p>
+                      }
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
         }
       </div>
     </section>
@@ -647,12 +723,155 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
       font-size: 16px;
     }
 
+    .bottom-panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .panel-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      font-size: 22px;
+    }
+
+    .panel-link,
+    .panel-link-btn {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--primary);
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .panel-link:hover,
+    .panel-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .panel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .deadline-row,
+    .grade-row {
+      padding: 14px 16px;
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease;
+    }
+
+    .deadline-row:hover {
+      border-color: var(--primary);
+    }
+
+    .dl-info,
+    .gr-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .dl-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .type-pill {
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: #fff2ea;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .type-pill.is-quiz {
+      background: #eef6ff;
+      color: var(--blue);
+    }
+
+    .dl-course,
+    .gr-course {
+      display: block;
+      font-size: 14px;
+      color: var(--dark-gray);
+      margin-top: 2px;
+    }
+
+    .dl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .dl-due {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dl-due i {
+      color: var(--primary);
+      font-size: 13px;
+    }
+
+    .dl-pts {
+      font-weight: 600;
+      color: var(--black);
+    }
+
+    .gr-score {
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #f0fbe9;
+      color: #2c6d0d;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .gr-feedback {
+      font-size: 14px;
+      color: var(--dark-gray);
+      line-height: 1.5;
+    }
+
     @media (max-width: 1024px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .enrolled-grid {
+      .enrolled-grid,
+      .bottom-panels {
         grid-template-columns: 1fr;
       }
     }
@@ -743,5 +962,10 @@ export class StudentsPage implements OnInit {
 
   getCourseCover(course: { id: number; thumbnailUrl: string }): string {
     return this.catalog.getCourseCover(course);
+  }
+
+  gradePercentage(score: number, maxScore: number): number {
+    if (!maxScore || maxScore <= 0) return 0;
+    return Math.round((score / maxScore) * 100);
   }
 }
