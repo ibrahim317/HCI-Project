@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CoursePricePipe } from './course-price.pipe';
 import { DurationWeeksPipe } from './duration-weeks.pipe';
+import { GradeLetterPipe } from './grade-letter.pipe';
 
 describe('CoursePricePipe', () => {
   const pipe = new CoursePricePipe();
@@ -24,5 +25,22 @@ describe('DurationWeeksPipe', () => {
     expect(pipe.transform(1)).toBe('1 Week');
     expect(pipe.transform(4)).toBe('4 Weeks');
     expect(pipe.transform(null)).toBe('1 Week');
+  });
+});
+
+describe('GradeLetterPipe', () => {
+  const pipe = new GradeLetterPipe();
+
+  it('maps percentage scores to letter grades and handles missing values', () => {
+    expect(pipe.transform(null)).toBe('—');
+    expect(pipe.transform(undefined)).toBe('—');
+    expect(pipe.transform(96)).toBe('A+');
+    expect(pipe.transform(91)).toBe('A');
+    expect(pipe.transform(87)).toBe('B+');
+    expect(pipe.transform(82)).toBe('B');
+    expect(pipe.transform(76)).toBe('C+');
+    expect(pipe.transform(72)).toBe('C');
+    expect(pipe.transform(64)).toBe('D');
+    expect(pipe.transform(45)).toBe('F');
   });
 });
