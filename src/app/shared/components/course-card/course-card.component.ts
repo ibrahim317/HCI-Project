@@ -23,7 +23,7 @@ import { CatalogService } from '../../../core/services/catalog.service';
             <strong>{{ course.instructorName }}</strong>
           </p>
           <h3 class="course-title">
-            <a [routerLink]="['/courses']" [queryParams]="{ search: course.title }">{{ course.title }}</a>
+            <a [routerLink]="['/courses', course.id]">{{ course.title }}</a>
           </h3>
 
           <div class="meta-row">
@@ -52,7 +52,7 @@ import { CatalogService } from '../../../core/services/catalog.service';
           <span class="price" [class.is-free]="course.price <= 0">
             {{ course.price | coursePrice }}
           </span>
-          <a routerLink="/auth" class="view-more">View More</a>
+          <a [routerLink]="['/courses', course.id]" class="view-more">View More</a>
         </div>
       </div>
     </article>

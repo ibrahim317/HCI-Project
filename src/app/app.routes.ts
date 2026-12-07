@@ -16,6 +16,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'courses/:courseId',
+    title: 'EduPress — Course Details',
+    loadComponent: () =>
+      import('./pages/courses/course-single.page').then(
+        ({ CourseSinglePage }) => CourseSinglePage,
+      ),
+  },
+  {
     path: 'auth',
     title: 'EduPress — Login / Register',
     loadComponent: () =>
