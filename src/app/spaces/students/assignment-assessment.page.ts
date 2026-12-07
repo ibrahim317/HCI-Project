@@ -227,6 +227,159 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                 <p class="meta-line">
                   {{ qd.assessment.courseTitle }} &bull; {{ qd.questions.length }} Questions &bull; Passing {{ qd.assessment.passingScore }}%
                 </p>
+
+                @if (assessmentResult(); as result) {
+                  <!-- Results Breakdown View -->
+                  <div class="result-banner" [class.is-passed]="result.passed === true" [class.is-failed]="result.passed === false">
+                    <div class="result-top">
+                      <strong>
+                        {{
+                          result.passed === true
+                            ? 'Passed Assessment!'
+                            : result.passed === false
+                              ? 'Score Below Passing Threshold'
+                              : 'Submitted for Instructor Review'
+                        }}
+                      </strong>
+                      @if (result.percentage !== null) {
+                        <span class="result-pct">
+                          {{ result.attempt.score }} / {{ result.attempt.maxScore }} ({{ result.percentage }}%)
+                        </span>
+                      }
+                    </div>
+                    <p>{{ result.attempt.feedback }}</p>
+                  </div>
+
+                  <div class="breakdown-list">
+                    @for (b of result.breakdown; track b.questionId; let idx = $index) {
+                      <div class="breakdown-row">
+                        <div class="bd-head">
+                          <strong>Q{{ idx + 1 }}. {{ b.prompt }}</strong>
+                          <span
+                            class="bd-badge"
+                            [class.is-correct]="b.isCorrect === true"
+                            [class.is-wrong]="b.isCorrect === false"
+                          >
+                            @if (b.isCorrect === true) {
+                              +{{ b.pointsEarned }} pts
+                            } @else if (b.isCorrect === false) {
+                              0 / {{ b.maxPoints }} pts
+                            } @else {
+                              Pending Review
+                            }
+                          </span>
+                        </div>
+                        <span class="bd-answer">Your answer: {{ b.submittedAnswer || 'No answer' }}</span>
+                      </div>
+                    }
+                  </div>
+
+                  <button type="button" class="btn-outline submit-full" (click)="retakeAssessment(qd.assessment.timeLimitMinutes)">
+                    Retake Assessment
+                  </button>
+                } @else if (qd.questions.length === 0) {
+                  <div class="empty-panel">
+                    <p>This assessment does not have any questions yet.</p>
+                  </div>
+                } @else if (currentQuestion(); as q) {
+                  <div class="quiz-progress-row">
+                    <span>
+                      Question {{ currentQuestionIndex() + 1 }} of {{ qd.questions.length }}
+                      &bull; {{ formatQuestionType(q.questionType) }} &bull; {{ q.points }} pts
+                    </span>
+                    <span>{{ answeredCount() }} / {{ qd.questions.length }} answered</span>
+                  </div>
+
+                  <div class="quiz-progress-track">
+                    <div
+                      class="quiz-progress-fill"
+                      [style.width.%]="((currentQuestionIndex() + 1) / qd.questions.length) * 100"
+                    ></div>
+                  </div>
+
+                  <div class="question-box">
+                    <h3>Q{{ currentQuestionIndex() + 1 }}. {{ q.prompt }}</h3>
+
+                    @if (q.questionType === 'short_answer') {
+                      <textarea
+                        rows="4"
+                        class="short-answer-input"
+                        [value]="answerFor(q.id)"
+                        (input)="setAnswer(q.id, $any($event.target).value)"
+                        placeholder="Type your answer here..."
+                      ></textarea>
+                    } @else {
+                      <div class="options-list">
+                        @for (opt of quizOptions(q); track opt; let optIdx = $index) {
+                          <button
+                            type="button"
+                            class="option-btn"
+                            [class.is-selected]="answerFor(q.id) === opt"
+                            (click)="setAnswer(q.id, opt)"
+                          >
+                            <span class="opt-letter">{{ optionLetter(optIdx) }}</span>
+                            <span class="opt-text">{{ opt }}</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  @if (assessmentError()) {
+                    <div class="inline-alert is-error">{{ assessmentError() }}</div>
+                  }
+
+                  <div class="quiz-nav-row">
+                    <button
+                      type="button"
+                      class="btn-outline nav-btn"
+                      [disabled]="currentQuestionIndex() <= 0"
+                      (click)="prevQuestion()"
+                    >
+                      &larr; Previous
+                    </button>
+
+                    @if (currentQuestionIndex() < qd.questions.length - 1) {
+                      <button type="button" class="btn-primary nav-btn" (click)="nextQuestion()">
+                        Next Question &rarr;
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn-primary nav-btn"
+                        [disabled]="assessmentSubmitting()"
+                        (click)="submitAssessment(qd.assessment.id)"
+                      >
+                        {{ assessmentSubmitting() ? 'Submitting...' : 'Submit Assessment' }}
+                      </button>
+                    }
+                  </div>
+
+                  @if (currentQuestionIndex() < qd.questions.length - 1) {
+                    <button
+                      type="button"
+                      class="btn-outline submit-full"
+                      [disabled]="assessmentSubmitting()"
+                      (click)="submitAssessment(qd.assessment.id)"
+                    >
+                      {{ assessmentSubmitting() ? 'Submitting...' : 'Submit Assessment Early' }}
+                    </button>
+                  }
+                }
+
+                @if (qd.attempts.length > 0 && !assessmentResult()) {
+                  <div class="attempts-box">
+                    <h4>Previous Attempts ({{ qd.attempts.length }})</h4>
+                    @for (att of qd.attempts.slice(0, 3); track att.id) {
+                      <div class="attempt-row">
+                        <span>{{ att.submittedAt | date: 'short' }}</span>
+                        <span>
+                          {{ att.score !== null ? att.score + ' / ' + att.maxScore : att.status }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                }
               }
             </section>
           </div>
@@ -547,6 +700,217 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
       width: 100%;
     }
 
+    .quiz-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .quiz-progress-track {
+      height: 8px;
+      border-radius: 8px;
+      background: var(--light-grey);
+      overflow: hidden;
+    }
+
+    .quiz-progress-fill {
+      height: 100%;
+      border-radius: 8px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .question-box {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .question-box h3 {
+      font-size: 19px;
+      line-height: 1.45;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1px solid var(--light-grey);
+      border-radius: 12px;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-size: 15px;
+      color: var(--black);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .option-btn.is-selected {
+      border-color: var(--primary);
+      background: #fff2ea;
+    }
+
+    .opt-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--white-grey);
+      color: var(--black);
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-btn.is-selected .opt-letter {
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .short-answer-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--grey);
+      border-radius: 8px;
+      font-size: 15px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .short-answer-input:focus {
+      border-color: var(--primary);
+    }
+
+    .quiz-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      height: 44px;
+      padding: 0 20px;
+      font-size: 15px;
+    }
+
+    .result-banner {
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--blue);
+      background: #eef6ff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 15px;
+    }
+
+    .result-banner.is-passed {
+      border-color: var(--green);
+      background: #f0fbe9;
+    }
+
+    .result-banner.is-failed {
+      border-color: var(--red);
+      background: #fff1f1;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-pct {
+      font-weight: 700;
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .breakdown-row {
+      padding: 12px 14px;
+      border: 1px solid var(--light-grey);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+    }
+
+    .bd-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bd-badge {
+      padding: 2px 9px;
+      border-radius: 12px;
+      background: var(--white-grey);
+      color: var(--dark-gray);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .bd-badge.is-correct {
+      background: #f0fbe9;
+      color: #2c6d0d;
+    }
+
+    .bd-badge.is-wrong {
+      background: #fff1f1;
+      color: #a11212;
+    }
+
+    .bd-answer {
+      color: var(--dark-gray);
+    }
+
+    .attempts-box {
+      border-top: 1px solid var(--light-grey);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .attempts-box h4 {
+      font-size: 15px;
+    }
+
+    .attempt-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
     @media (max-width: 960px) {
       .selector-bar,
       .work-grid {
@@ -599,6 +963,18 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
     const mins = Math.floor(secs / 60);
     const rem = secs % 60;
     return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  });
+
+  readonly currentQuestion = computed(() => {
+    const questions = this.assessmentDetail()?.questions ?? [];
+    if (questions.length === 0) return null;
+    const idx = Math.min(Math.max(0, this.currentQuestionIndex()), questions.length - 1);
+    return questions[idx];
+  });
+
+  readonly answeredCount = computed(() => {
+    const answers = this.answersMap();
+    return Object.values(answers).filter((val) => val.trim().length > 0).length;
   });
 
   ngOnInit(): void {
@@ -729,6 +1105,73 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  formatQuestionType(qType: string): string {
+    switch (qType) {
+      case 'mcq':
+        return 'Multiple Choice';
+      case 'true_false':
+        return 'True / False';
+      default:
+        return 'Short Answer';
+    }
+  }
+
+  quizOptions(q: { questionType: string; options: string[] }): string[] {
+    if (q.options && q.options.length > 0) return q.options;
+    if (q.questionType === 'true_false') return ['True', 'False'];
+    return [];
+  }
+
+  optionLetter(idx: number): string {
+    return String.fromCharCode(65 + idx);
+  }
+
+  answerFor(questionId: number): string {
+    return this.answersMap()[String(questionId)] ?? '';
+  }
+
+  setAnswer(questionId: number, value: string): void {
+    this.answersMap.update((curr) => ({ ...curr, [String(questionId)]: value }));
+  }
+
+  prevQuestion(): void {
+    this.currentQuestionIndex.update((i) => Math.max(0, i - 1));
+  }
+
+  nextQuestion(): void {
+    const total = this.assessmentDetail()?.questions.length ?? 0;
+    this.currentQuestionIndex.update((i) => Math.min(Math.max(0, total - 1), i + 1));
+  }
+
+  submitAssessment(assessmentId: number): void {
+    this.assessmentError.set('');
+    this.assessmentSubmitting.set(true);
+    this.studentService.submitAssessment(assessmentId, this.answersMap()).subscribe({
+      next: (res) => {
+        this.assessmentSubmitting.set(false);
+        this.assessmentResult.set(res);
+        this.stopTimer();
+        this.assessmentDetail.update((curr) =>
+          curr ? { ...curr, attempts: [res.attempt, ...curr.attempts] } : curr,
+        );
+      },
+      error: (err: { error?: ApiErrorResponse }) => {
+        this.assessmentSubmitting.set(false);
+        this.assessmentError.set(
+          err?.error?.error?.message ?? 'Could not submit assessment. Please try again.',
+        );
+      },
+    });
+  }
+
+  retakeAssessment(timeLimitMinutes: number): void {
+    this.assessmentResult.set(null);
+    this.assessmentError.set('');
+    this.answersMap.set({});
+    this.currentQuestionIndex.set(0);
+    this.startTimer(timeLimitMinutes);
   }
 
   private loadWorkLists(): void {
