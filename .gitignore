@@ -3,3 +3,8 @@ dist/
 data/*.db
 uploads/
 .angular/
+.env
+.env.*
+!.env.example
+
+data/*.db-*
