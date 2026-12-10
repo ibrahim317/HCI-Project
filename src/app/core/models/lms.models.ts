@@ -473,6 +473,192 @@ export interface StudentAssessmentDetailPayload {
   attempts: AssessmentAttempt[];
 }
 
+export interface InstructorDashboardCourse {
+  id: number;
+  title: string;
+  slug: string;
+  status: string;
+  published: boolean;
+  level: string;
+  price: number;
+  createdAt: string;
+  categoryName: string | null;
+  studentCount: number;
+  averageProgress: number;
+  pendingAssignments: number;
+  pendingAssessments: number;
+  pendingCount: number;
+}
+
+export interface InstructorDashboardPayload {
+  kpis: {
+    activeCourses: number;
+    draftCourses: number;
+    totalStudents: number;
+    pendingGrading: number;
+    averageEngagement: number;
+  };
+  courses: InstructorDashboardCourse[];
+}
+
+export interface InstructorCourseLesson {
+  id: number;
+  courseId: number;
+  moduleId: number | null;
+  title: string;
+  materialType: 'video' | 'reading' | 'multimedia' | 'attachment';
+  content: string;
+  mediaUrl: string;
+  durationMinutes: number;
+  position: number;
+  isPreview: boolean;
+  attachments: Array<{
+    id: number;
+    lessonId: number;
+    fileName: string;
+    fileUrl: string;
+    fileSizeBytes: number;
+    mimeType: string;
+  }>;
+}
+
+export interface InstructorCourseModule {
+  id: number;
+  courseId: number;
+  title: string;
+  description: string;
+  position: number;
+  lessons: InstructorCourseLesson[];
+}
+
+export interface InstructorAssignment {
+  id: number;
+  courseId: number;
+  moduleId: number | null;
+  title: string;
+  instructions: string;
+  dueDate: string | null;
+  maxPoints: number;
+  allowedFileTypes: string;
+}
+
+export interface InstructorAssessment {
+  id: number;
+  courseId: number;
+  moduleId: number | null;
+  title: string;
+  description: string;
+  timeLimitMinutes: number;
+  passingScore: number;
+  dueDate: string | null;
+  published: boolean;
+  questions: Array<{
+    id: number;
+    prompt: string;
+    questionType: 'mcq' | 'true_false' | 'short_answer';
+    options: string[];
+    correctAnswer: string;
+    points: number;
+    position: number;
+  }>;
+}
+
+export interface InstructorAssessmentQuestionWrite {
+  prompt: string;
+  questionType: 'mcq' | 'true_false' | 'short_answer';
+  options: string[];
+  correctAnswer: string;
+  points: number;
+  position?: number;
+}
+
+export interface InstructorAssessmentWrite {
+  moduleId: number | null;
+  title: string;
+  description: string;
+  timeLimitMinutes: number;
+  passingScore: number;
+  dueDate: string | null;
+  published: boolean;
+  questions: InstructorAssessmentQuestionWrite[];
+}
+
+export interface InstructorCourseDetail {
+  course: {
+    id: number;
+    title: string;
+    slug: string;
+    description: string;
+    categoryId: number | null;
+    instructorId: number;
+    level: 'beginner' | 'intermediate' | 'advanced' | 'all';
+    durationWeeks: number;
+    price: number;
+    thumbnailUrl: string;
+    published: boolean;
+    status: 'draft' | 'published' | 'archived';
+    createdAt: string;
+    updatedAt: string;
+  };
+  modules: InstructorCourseModule[];
+  ungroupedLessons: InstructorCourseLesson[];
+  assignments: InstructorAssignment[];
+  assessments: InstructorAssessment[];
+}
+
+export interface InstructorCourseWrite {
+  title: string;
+  description: string;
+  categoryId: number | null;
+  level: 'beginner' | 'intermediate' | 'advanced' | 'all';
+  durationWeeks: number;
+  price: number;
+  status: 'draft' | 'published';
+}
+
+export interface InstructorSubmission {
+  id: number;
+  submissionType: 'assignment' | 'assessment';
+  itemId: number;
+  itemTitle: string;
+  courseId: number;
+  courseTitle: string;
+  studentId: number;
+  studentName: string;
+  studentEmail: string;
+  studentProgress: number;
+  submissionText?: string;
+  answersJson?: string;
+  fileName: string;
+  fileUrl: string;
+  status: string;
+  score: number | null;
+  maxScore: number;
+  feedback: string;
+  submittedAt: string | null;
+  gradedAt: string | null;
+}
+
+export interface InstructorCourseProgress {
+  courseId: number;
+  courseTitle: string;
+  totalStudents: number;
+  totalLessons: number;
+  averageProgress: number;
+  completedStudents: number;
+  students: Array<{
+    studentId: number;
+    name: string;
+    email: string;
+    progress: number;
+    status: string;
+    enrolledAt: string;
+    completedAt: string | null;
+    completedLessons: number;
+    assignmentsSubmitted: number;
+  }>;
+}
+
 export interface AssessmentBreakdownItem {
   questionId: number;
   prompt: string;
