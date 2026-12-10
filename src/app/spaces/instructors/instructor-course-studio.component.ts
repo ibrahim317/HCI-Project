@@ -304,7 +304,13 @@ const emptyAssessmentDraft = (): AssessmentDraft => ({
               <div class="resource-list">
                 @for (module of detail.modules; track module.id) {
                   <section class="module-block">
-                    <h4><i class="pi pi-folder" aria-hidden="true"></i> {{ module.title }}</h4>
+                    <div class="module-heading">
+                      <h4><i class="pi pi-folder" aria-hidden="true"></i> {{ module.title }}</h4>
+                      <div class="module-actions">
+                        <button type="button" class="module-action" (click)="openForm('assignment', module.id)">+ Assignment</button>
+                        <button type="button" class="module-action" (click)="openForm('assessment', module.id)">+ Assessment</button>
+                      </div>
+                    </div>
                     @for (lesson of module.lessons; track lesson.id) {
                       <div class="resource-row">
                         <span class="resource-symbol"><i class="pi" [class.pi-play-circle]="lesson.materialType === 'video'" [class.pi-file]="lesson.materialType !== 'video'" aria-hidden="true"></i></span>
@@ -313,29 +319,52 @@ const emptyAssessmentDraft = (): AssessmentDraft => ({
                         <button type="button" class="edit-resource" (click)="editMaterial(lesson)">Edit</button>
                       </div>
                     }
-                    @if (module.lessons.length === 0) { <p class="no-module-lessons">No materials in this module yet.</p> }
+                    @for (assignment of assignmentsForModule(module.id); track assignment.id) {
+                      <div class="resource-row">
+                        <span class="resource-symbol assignment"><i class="pi pi-file-edit" aria-hidden="true"></i></span>
+                        <div class="resource-label"><strong>{{ assignment.title }}</strong><small>Assignment · {{ assignment.maxPoints }} points @if (assignment.dueDate) { · Due {{ assignment.dueDate | date: 'mediumDate' }} }</small></div>
+                        <button type="button" class="edit-resource" (click)="editAssignment(assignment)">Edit</button>
+                        <button type="button" class="delete-resource" [disabled]="savingResource()" (click)="deleteAssignment(assignment)">Delete</button>
+                      </div>
+                    }
+                    @for (assessment of assessmentsForModule(module.id); track assessment.id) {
+                      <div class="resource-row">
+                        <span class="resource-symbol quiz"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+                        <div class="resource-label"><strong>{{ assessment.title }}</strong><small>{{ assessment.questions.length }} questions · {{ assessment.timeLimitMinutes }} min @if (!assessment.published) { · Draft }</small></div>
+                        <button type="button" class="edit-resource" (click)="editAssessment(assessment)">Edit</button>
+                        <button type="button" class="delete-resource" [disabled]="savingResource()" (click)="deleteAssessment(assessment)">Delete</button>
+                      </div>
+                    }
+                    @if (!moduleHasResources(module.id)) { <p class="no-module-lessons">No resources in this module yet.</p> }
                   </section>
                 }
-                @for (lesson of detail.ungroupedLessons; track lesson.id) {
-                  <div class="resource-row">
-                    <span class="resource-symbol"><i class="pi pi-file" aria-hidden="true"></i></span>
-                    <div class="resource-label"><strong>{{ lesson.title }}</strong><small>{{ lesson.materialType }} · {{ lesson.durationMinutes }} min · Ungrouped</small></div>
-                    <button type="button" class="edit-resource" (click)="editMaterial(lesson)">Edit</button>
-                  </div>
-                }
-                @for (assignment of detail.assignments; track assignment.id) {
-                  <div class="resource-row">
-                    <span class="resource-symbol assignment"><i class="pi pi-file-edit" aria-hidden="true"></i></span>
-                    <div class="resource-label"><strong>{{ assignment.title }}</strong><small>Assignment · {{ assignment.maxPoints }} points @if (assignment.dueDate) { · Due {{ assignment.dueDate | date: 'mediumDate' }} }</small></div>
-                    <button type="button" class="edit-resource" (click)="editAssignment(assignment)">Edit</button>
-                  </div>
-                }
-                @for (assessment of detail.assessments; track assessment.id) {
-                  <div class="resource-row">
-                    <span class="resource-symbol quiz"><i class="pi pi-check-square" aria-hidden="true"></i></span>
-                    <div class="resource-label"><strong>{{ assessment.title }}</strong><small>{{ assessment.questions.length }} questions · {{ assessment.timeLimitMinutes }} min @if (!assessment.published) { · Draft }</small></div>
-                    <button type="button" class="edit-resource" (click)="editAssessment(assessment)">Edit</button>
-                  </div>
+                @if (detail.ungroupedLessons.length || assignmentsForModule(null).length || assessmentsForModule(null).length) {
+                  <section class="module-block ungrouped-block">
+                    <h4><i class="pi pi-folder-open" aria-hidden="true"></i> Course-wide resources</h4>
+                    @for (lesson of detail.ungroupedLessons; track lesson.id) {
+                      <div class="resource-row">
+                        <span class="resource-symbol"><i class="pi pi-file" aria-hidden="true"></i></span>
+                        <div class="resource-label"><strong>{{ lesson.title }}</strong><small>{{ lesson.materialType }} · {{ lesson.durationMinutes }} min</small></div>
+                        <button type="button" class="edit-resource" (click)="editMaterial(lesson)">Edit</button>
+                      </div>
+                    }
+                    @for (assignment of assignmentsForModule(null); track assignment.id) {
+                      <div class="resource-row">
+                        <span class="resource-symbol assignment"><i class="pi pi-file-edit" aria-hidden="true"></i></span>
+                        <div class="resource-label"><strong>{{ assignment.title }}</strong><small>Assignment · {{ assignment.maxPoints }} points @if (assignment.dueDate) { · Due {{ assignment.dueDate | date: 'mediumDate' }} }</small></div>
+                        <button type="button" class="edit-resource" (click)="editAssignment(assignment)">Edit</button>
+                        <button type="button" class="delete-resource" [disabled]="savingResource()" (click)="deleteAssignment(assignment)">Delete</button>
+                      </div>
+                    }
+                    @for (assessment of assessmentsForModule(null); track assessment.id) {
+                      <div class="resource-row">
+                        <span class="resource-symbol quiz"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+                        <div class="resource-label"><strong>{{ assessment.title }}</strong><small>{{ assessment.questions.length }} questions · {{ assessment.timeLimitMinutes }} min @if (!assessment.published) { · Draft }</small></div>
+                        <button type="button" class="edit-resource" (click)="editAssessment(assessment)">Edit</button>
+                        <button type="button" class="delete-resource" [disabled]="savingResource()" (click)="deleteAssessment(assessment)">Delete</button>
+                      </div>
+                    }
+                  </section>
                 }
               </div>
             } @else {
@@ -413,9 +442,12 @@ const emptyAssessmentDraft = (): AssessmentDraft => ({
     .question-fields h5 { font-size: 14px; }
     .add-question, .remove-question { width: fit-content; padding: 7px 10px; border: 1px solid #ffd1b7; border-radius: 18px; background: #fff; color: var(--pressed); font-size: 12px; cursor: pointer; }
     .resource-list { display: grid; gap: 8px; margin-top: 15px; }
-    .module-block { padding: 10px; border-radius: 9px; background: #f7f7f7; }
-    .module-block > h4 { margin: 0 0 8px; font-size: 14px; }
-    .module-block > h4 i { margin-right: 5px; color: var(--primary); }
+    .module-block { display: grid; gap: 7px; padding: 10px; border-radius: 9px; background: #f7f7f7; }
+    .module-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 1px; }
+    .module-heading h4, .ungrouped-block > h4 { margin: 0; font-size: 14px; }
+    .module-heading h4 i, .ungrouped-block > h4 i { margin-right: 5px; color: var(--primary); }
+    .module-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .module-action { padding: 5px 8px; border: 1px solid var(--primary); border-radius: 14px; background: var(--white); color: var(--primary); font-size: 11px; cursor: pointer; }
     .resource-row { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px; border: 1px solid #eeeeee; border-radius: 8px; background: var(--white); }
     .resource-symbol { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border-radius: 8px; background: #fff2ea; color: var(--primary); }
     .resource-symbol.assignment { background: #eef6ff; color: var(--blue); }
@@ -423,7 +455,9 @@ const emptyAssessmentDraft = (): AssessmentDraft => ({
     .resource-label { display: flex; flex: 1; flex-direction: column; min-width: 0; }
     .resource-label strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
     .resource-label small { overflow: hidden; margin-top: 2px; color: var(--grey); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-    .resource-row a, .edit-resource { flex: 0 0 auto; padding: 5px 8px; border: 1px solid var(--primary); border-radius: 14px; background: var(--white); color: var(--primary); font-size: 11px; text-decoration: none; cursor: pointer; }
+    .resource-row a, .edit-resource, .delete-resource { flex: 0 0 auto; padding: 5px 8px; border: 1px solid var(--primary); border-radius: 14px; background: var(--white); color: var(--primary); font-size: 11px; text-decoration: none; cursor: pointer; }
+    .delete-resource { border-color: #e4a5a5; color: #b42318; }
+    .delete-resource:disabled { opacity: .55; cursor: wait; }
     .resource-kind { color: var(--primary); font-size: 11px; }
     .no-module-lessons, .resource-empty { padding: 12px; color: var(--grey); font-size: 12px; }
     .managed-heading { align-items: center; margin-bottom: 15px; }
@@ -573,7 +607,7 @@ export class InstructorCourseStudioComponent implements OnInit {
     });
   }
 
-  openForm(form: Exclude<StudioForm, null>): void {
+  openForm(form: Exclude<StudioForm, null>, moduleId: number | null = null): void {
     if (!this.courseId() || !this.courseDetail()) return;
     this.clearMessages();
     this.activeForm.set(form);
@@ -584,6 +618,8 @@ export class InstructorCourseStudioComponent implements OnInit {
     this.materialDraft = emptyMaterialDraft();
     this.assignmentDraft = emptyAssignmentDraft();
     this.assessmentDraft = emptyAssessmentDraft();
+    if (form === 'assignment') this.assignmentDraft.moduleId = moduleId;
+    if (form === 'assessment') this.assessmentDraft.moduleId = moduleId;
     this.moduleDraft = { title: '', description: '' };
   }
 
@@ -663,6 +699,57 @@ export class InstructorCourseStudioComponent implements OnInit {
         points: question.points,
       })),
     };
+  }
+
+  assignmentsForModule(moduleId: number | null): InstructorAssignment[] {
+    return this.courseDetail()?.assignments.filter((assignment) => assignment.moduleId === moduleId) ?? [];
+  }
+
+  assessmentsForModule(moduleId: number | null): InstructorAssessment[] {
+    return this.courseDetail()?.assessments.filter((assessment) => assessment.moduleId === moduleId) ?? [];
+  }
+
+  moduleHasResources(moduleId: number): boolean {
+    const module = this.courseDetail()?.modules.find((item) => item.id === moduleId);
+    return Boolean(
+      module?.lessons.length
+      || this.assignmentsForModule(moduleId).length
+      || this.assessmentsForModule(moduleId).length,
+    );
+  }
+
+  deleteAssignment(assignment: InstructorAssignment): void {
+    const courseId = this.courseId();
+    if (!courseId || !window.confirm(
+      `Delete "${assignment.title}"? This permanently removes all student submissions and grades for this assignment.`,
+    )) return;
+
+    this.savingResource.set(true);
+    this.clearMessages();
+    this.instructorService.deleteAssignment(assignment.id).subscribe({
+      next: () => {
+        this.dashboardChanged.emit();
+        this.refreshCourseDetail(courseId, 'Assignment deleted.');
+      },
+      error: (error: unknown) => this.resourceFailed(error, 'Could not delete this assignment.'),
+    });
+  }
+
+  deleteAssessment(assessment: InstructorAssessment): void {
+    const courseId = this.courseId();
+    if (!courseId || !window.confirm(
+      `Delete "${assessment.title}"? This permanently removes all student attempts and grades for this assessment.`,
+    )) return;
+
+    this.savingResource.set(true);
+    this.clearMessages();
+    this.instructorService.deleteAssessment(assessment.id).subscribe({
+      next: () => {
+        this.dashboardChanged.emit();
+        this.refreshCourseDetail(courseId, 'Assessment deleted.');
+      },
+      error: (error: unknown) => this.resourceFailed(error, 'Could not delete this assessment.'),
+    });
   }
 
   addQuestion(): void {

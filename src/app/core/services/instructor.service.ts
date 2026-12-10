@@ -105,6 +105,13 @@ export class InstructorService {
     );
   }
 
+  deleteAssignment(assignmentId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/assignments/${assignmentId}`,
+      { headers: this.authHeaders() },
+    );
+  }
+
   createAssessment(
     courseId: number,
     payload: InstructorAssessmentWrite,
@@ -123,6 +130,13 @@ export class InstructorService {
     return this.http.put<{ assessment: InstructorAssessment }>(
       `/api/instructors/assessments/${assessmentId}`,
       payload,
+      { headers: this.authHeaders() },
+    );
+  }
+
+  deleteAssessment(assessmentId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/assessments/${assessmentId}`,
       { headers: this.authHeaders() },
     );
   }
