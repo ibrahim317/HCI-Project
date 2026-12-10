@@ -6,6 +6,7 @@ import {
   AdminService,
   AdminDashboard,
   AdminCourse,
+  AdminEnrollment,
 } from '../../core/services/admin.service';
 
 import type {
@@ -13,19 +14,6 @@ import type {
   UserRole,
   UserStatus,
 } from '../../core/models/lms.models';
-
-interface AdminEnrollment {
-  studentId: number;
-  studentName: string;
-  studentEmail: string;
-  courseId: number;
-  courseTitle: string;
-  progress: number;
-  status: string;
-  assignedBy?: number;
-  enrolledAt: string;
-  completedAt?: string | null;
-}
 
 @Component({
   selector: 'app-admins-page',
@@ -417,6 +405,7 @@ export class AdminsPage implements OnInit {
   readonly dashboardError = signal('');
 
   readonly users = signal<User[]>([]);
+  readonly activeStudents = signal<User[]>([]);
   readonly usersLoading = signal(true);
   readonly usersError = signal('');
   readonly search = signal('');
@@ -506,10 +495,12 @@ export class AdminsPage implements OnInit {
   ];
 
   private readonly demoEnrollments: AdminEnrollment[] = [
-    { studentId: 3, studentName: 'Sarah Ahmed', studentEmail: 'sarah.ahmed@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', enrolledAt: '2026-12-01T00:00:00.000Z' },
-    { studentId: 5, studentName: 'Omar Khaled', studentEmail: 'omar.khaled@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', enrolledAt: '2026-12-02T00:00:00.000Z' },
-    { studentId: 6, studentName: 'Laila Mansour', studentEmail: 'laila.mansour@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', enrolledAt: '2026-12-03T00:00:00.000Z' },
+    { studentId: 3, studentName: 'Sarah Ahmed', studentEmail: 'sarah.ahmed@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', assignedBy: 1, enrolledAt: '2026-12-01T00:00:00.000Z' },
+    { studentId: 5, studentName: 'Omar Khaled', studentEmail: 'omar.khaled@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', assignedBy: 1, enrolledAt: '2026-12-02T00:00:00.000Z' },
+    { studentId: 6, studentName: 'Laila Mansour', studentEmail: 'laila.mansour@student.edu', courseId: 1, courseTitle: 'HCI & Prototyping', progress: 0, status: 'in_progress', assignedBy: 1, enrolledAt: '2026-12-03T00:00:00.000Z' },
   ];
+
+  private toastTimer?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
     this.loadDashboard();
@@ -518,7 +509,21 @@ export class AdminsPage implements OnInit {
   }
 
   studentOptions(): User[] {
-    return this.users().filter(user => user.role === 'student' && user.status === 'active');
+    if (this.demoMode()) {
+      return this.demoUsers.filter(user => user.role === 'student' && user.status === 'active');
+    }
+    return this.activeStudents();
+  }
+
+  private showToast(message: string): void {
+    this.actionMessage.set(message);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.actionMessage.set(''), 4000);
+  }
+
+  private extractErrorMessage(err: unknown, fallback: string): string {
+    const httpErr = err as { error?: { error?: { message?: string }; message?: string } };
+    return httpErr?.error?.error?.message || httpErr?.error?.message || fallback;
   }
 
   private activateDemoMode(): void {
@@ -584,7 +589,7 @@ export class AdminsPage implements OnInit {
       next: response => { this.stats.set(response.kpis); this.dashboardLoading.set(false); },
       error: err => {
         console.error('Admin dashboard error:', err);
-        this.dashboardError.set(err.error?.message || 'Dashboard API is unavailable.');
+        this.dashboardError.set(this.extractErrorMessage(err, 'Dashboard API is unavailable.'));
         this.activateDemoMode();
         this.dashboardLoading.set(false);
       },
@@ -599,15 +604,21 @@ export class AdminsPage implements OnInit {
       this.usersLoading.set(false);
       return;
     }
-    this.adminService.getUsers({
-      search: this.search().trim() || undefined,
-      role: (this.roleFilter() || undefined) as UserRole | undefined,
-      status: (this.statusFilter() || undefined) as UserStatus | undefined,
-    }).subscribe({
-      next: response => { this.users.set(response.users); this.usersLoading.set(false); },
+    const searchTerm = this.search().trim() || undefined;
+    const role = (this.roleFilter() || undefined) as UserRole | undefined;
+    const status = (this.statusFilter() || undefined) as UserStatus | undefined;
+
+    this.adminService.getUsers({ search: searchTerm, role, status }).subscribe({
+      next: response => {
+        this.users.set(response.users);
+        if (!searchTerm && !role && !status) {
+          this.activeStudents.set(response.users.filter(u => u.role === 'student' && u.status === 'active'));
+        }
+        this.usersLoading.set(false);
+      },
       error: err => {
         console.error('Admin users error:', err);
-        this.usersError.set(err.error?.message || 'Users API is unavailable.');
+        this.usersError.set(this.extractErrorMessage(err, 'Users API is unavailable.'));
         this.activateDemoMode();
         this.refreshDemoUsers();
         this.usersLoading.set(false);
@@ -624,7 +635,7 @@ export class AdminsPage implements OnInit {
       const target = this.demoUsers.find(item => item.id === user.id);
       if (target) target.status = 'active';
       this.refreshDemoUsers(); this.updateDemoStats();
-      this.actionMessage.set('Demo: User approved successfully.');
+      this.showToast('Demo: User approved successfully.');
       return;
     }
     this.busyUserId.set(user.id);
@@ -639,7 +650,7 @@ export class AdminsPage implements OnInit {
       const target = this.demoUsers.find(item => item.id === user.id);
       if (target) target.status = status;
       this.refreshDemoUsers(); this.updateDemoStats();
-      this.actionMessage.set('Demo: User status updated.');
+      this.showToast('Demo: User status updated.');
       return;
     }
     this.busyUserId.set(user.id);
@@ -655,7 +666,7 @@ export class AdminsPage implements OnInit {
       const index = this.demoUsers.findIndex(item => item.id === user.id);
       if (index >= 0) this.demoUsers.splice(index, 1);
       this.refreshDemoUsers(); this.updateDemoStats();
-      this.actionMessage.set('Demo: User deleted.');
+      this.showToast('Demo: User deleted.');
       return;
     }
     this.busyUserId.set(user.id);
@@ -667,15 +678,23 @@ export class AdminsPage implements OnInit {
 
   private finishUserAction(message: string): void {
     this.busyUserId.set(null);
-    this.actionMessage.set(message);
+    this.showToast(message);
+    this.refreshActiveStudents();
     this.loadUsers();
     this.loadDashboard();
   }
 
-  private handleUserActionError(err: any): void {
+  private refreshActiveStudents(): void {
+    this.adminService.getUsers({ role: 'student', status: 'active' }).subscribe({
+      next: res => this.activeStudents.set(res.users),
+      error: () => undefined,
+    });
+  }
+
+  private handleUserActionError(err: unknown): void {
     console.error('User action error:', err);
     this.busyUserId.set(null);
-    window.alert(err.error?.message || 'The action could not be completed.');
+    window.alert(this.extractErrorMessage(err, 'The action could not be completed.'));
   }
 
   openCreateUser(): void { this.createError.set(''); this.showCreateUser.set(true); }
@@ -700,7 +719,7 @@ export class AdminsPage implements OnInit {
       this.closeCreateUser();
       this.newUser = { name: '', username: '', email: '', password: '', role: 'student', status: 'active', bio: '' };
       this.refreshDemoUsers(); this.updateDemoStats();
-      this.actionMessage.set('Demo: User added successfully.');
+      this.showToast('Demo: User added successfully.');
       return;
     }
     this.adminService.createUser(this.newUser).subscribe({
@@ -712,7 +731,7 @@ export class AdminsPage implements OnInit {
       error: err => {
         console.error('Create user error:', err);
         this.creatingUser.set(false);
-        this.createError.set(err.error?.message || 'Could not create user. Please try again.');
+        this.createError.set(this.extractErrorMessage(err, 'Could not create user. Please try again.'));
       },
     });
   }
@@ -737,7 +756,7 @@ export class AdminsPage implements OnInit {
       },
       error: err => {
         console.error('Admin courses error:', err);
-        this.coursesError.set(err.error?.message || 'Courses API is unavailable.');
+        this.coursesError.set(this.extractErrorMessage(err, 'Courses API is unavailable.'));
         this.activateDemoMode();
         this.refreshDemoCourses();
         this.coursesLoading.set(false);
@@ -789,7 +808,7 @@ export class AdminsPage implements OnInit {
       if (this.editingCourseId() !== null) {
         const target = this.demoCourses.find(course => course.id === this.editingCourseId());
         if (target) Object.assign(target, payload, { published: payload.status === 'published' });
-        this.actionMessage.set('Demo: Course updated successfully.');
+        this.showToast('Demo: Course updated successfully.');
       } else {
         const id = Math.max(0, ...this.demoCourses.map(course => course.id)) + 1;
         this.demoCourses.push({
@@ -801,7 +820,7 @@ export class AdminsPage implements OnInit {
           createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
           studentCount: 0, lessonCount: 0,
         });
-        this.actionMessage.set('Demo: Course created successfully.');
+        this.showToast('Demo: Course created successfully.');
       }
       this.savingCourse.set(false); this.closeCourseModal();
       this.refreshDemoCourses(); this.updateDemoStats();
@@ -819,7 +838,7 @@ export class AdminsPage implements OnInit {
       error: err => {
         console.error('Save course error:', err);
         this.savingCourse.set(false);
-        this.courseFormError.set(err.error?.message || 'Could not save course. Please try again.');
+        this.courseFormError.set(this.extractErrorMessage(err, 'Could not save course. Please try again.'));
       },
     });
   }
@@ -830,13 +849,13 @@ export class AdminsPage implements OnInit {
       const target = this.demoCourses.find(item => item.id === course.id);
       if (target) { target.status = 'archived'; target.published = false; }
       this.refreshDemoCourses(); this.updateDemoStats();
-      this.actionMessage.set('Demo: Course archived.');
+      this.showToast('Demo: Course archived.');
       return;
     }
     this.busyCourseId.set(course.id);
     this.adminService.archiveCourse(course.id).subscribe({
       next: () => { this.busyCourseId.set(null); this.loadCourses(); this.loadDashboard(); },
-      error: err => { this.busyCourseId.set(null); window.alert(err.error?.message || 'Could not archive this course.'); },
+      error: err => { this.busyCourseId.set(null); window.alert(this.extractErrorMessage(err, 'Could not archive this course.')); },
     });
   }
 
@@ -845,13 +864,13 @@ export class AdminsPage implements OnInit {
       const target = this.demoCourses.find(item => item.id === course.id);
       if (target) { target.status = 'published'; target.published = true; }
       this.refreshDemoCourses(); this.updateDemoStats();
-      this.actionMessage.set('Demo: Course restored.');
+      this.showToast('Demo: Course restored.');
       return;
     }
     this.busyCourseId.set(course.id);
     this.adminService.restoreCourse(course.id).subscribe({
       next: () => { this.busyCourseId.set(null); this.loadCourses(); this.loadDashboard(); },
-      error: err => { this.busyCourseId.set(null); window.alert(err.error?.message || 'Could not restore this course.'); },
+      error: err => { this.busyCourseId.set(null); window.alert(this.extractErrorMessage(err, 'Could not restore this course.')); },
     });
   }
 
@@ -872,7 +891,7 @@ export class AdminsPage implements OnInit {
       next: response => { this.enrollments.set(response.enrollments); this.enrollmentsLoading.set(false); },
       error: err => {
         console.error('Admin enrollments error:', err);
-        this.enrollmentsError.set(err.error?.message || 'Enrollments API is unavailable.');
+        this.enrollmentsError.set(this.extractErrorMessage(err, 'Enrollments API is unavailable.'));
         this.enrollmentsLoading.set(false);
       },
     });
@@ -898,10 +917,10 @@ export class AdminsPage implements OnInit {
       this.demoEnrollments.push({
         studentId: student.id, studentName: student.name, studentEmail: student.email,
         courseId: course.id, courseTitle: course.title, progress: 0,
-        status: 'in_progress', enrolledAt: new Date().toISOString(),
+        status: 'in_progress', assignedBy: 1, enrolledAt: new Date().toISOString(),
       });
       this.refreshDemoEnrollments(); this.updateDemoStats();
-      this.actionMessage.set('Demo: Student assigned successfully.');
+      this.showToast('Demo: Student assigned successfully.');
       this.selectedStudentId = null;
       return;
     }
@@ -913,11 +932,11 @@ export class AdminsPage implements OnInit {
       next: () => {
         this.assigning.set(false); this.selectedStudentId = null;
         this.loadEnrollments(); this.loadDashboard();
-        this.actionMessage.set('Student assigned successfully.');
+        this.showToast('Student assigned successfully.');
       },
       error: err => {
         this.assigning.set(false);
-        window.alert(err.error?.message || 'Could not assign this student.');
+        window.alert(this.extractErrorMessage(err, 'Could not assign this student.'));
       },
     });
   }
@@ -929,7 +948,7 @@ export class AdminsPage implements OnInit {
       const index = this.demoEnrollments.findIndex(item => item.courseId === enrollment.courseId && item.studentId === enrollment.studentId);
       if (index >= 0) this.demoEnrollments.splice(index, 1);
       this.refreshDemoEnrollments(); this.updateDemoStats();
-      this.actionMessage.set('Demo: Student removed from course.');
+      this.showToast('Demo: Student removed from course.');
       return;
     }
     this.removingEnrollmentKey.set(key);
@@ -937,11 +956,11 @@ export class AdminsPage implements OnInit {
       next: () => {
         this.removingEnrollmentKey.set('');
         this.loadEnrollments(); this.loadDashboard();
-        this.actionMessage.set('Student removed from course.');
+        this.showToast('Student removed from course.');
       },
       error: err => {
         this.removingEnrollmentKey.set('');
-        window.alert(err.error?.message || 'Could not remove this enrollment.');
+        window.alert(this.extractErrorMessage(err, 'Could not remove this enrollment.'));
       },
     });
   }
