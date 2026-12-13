@@ -7,6 +7,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ProgressBar } from 'primeng/progressbar';
+import { Tag } from 'primeng/tag';
 import type {
   ApiErrorResponse,
   CourseDiscussion,
@@ -23,7 +25,7 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
 @Component({
   selector: 'app-course-learning-page',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, BreadcrumbComponent],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, BreadcrumbComponent, ProgressBar, Tag],
   template: `
     <app-breadcrumb
       [items]="[
@@ -41,6 +43,12 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
             <h2>Sign in to access course materials</h2>
             <p>You need to be signed in as an enrolled student to open the course player.</p>
             <a routerLink="/auth" class="btn-primary">Login / Register</a>
+          </div>
+        } @else if (auth.user()?.role === 'instructor') {
+          <div class="state-card card-surface">
+            <h2>Signed in as Instructor</h2>
+            <p>Edit course modules and materials directly from the Instructor Space.</p>
+            <a routerLink="/instructors" class="btn-primary">Go to Instructor Space</a>
           </div>
         } @else if (loading()) {
           <div class="state-card card-surface">Loading learning workspace...</div>
@@ -335,13 +343,11 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
                 <p class="progress-sub">
                   {{ data.enrollment.completedLessons }} of {{ data.enrollment.totalLessons }} Lessons Completed
                 </p>
-                <div class="progress-track">
-                  <div
-                    class="progress-fill"
-                    [class.is-done]="data.enrollment.progress === 100"
-                    [style.width.%]="data.enrollment.progress"
-                  ></div>
-                </div>
+                <p-progressbar
+                  [value]="data.enrollment.progress"
+                  [showValue]="false"
+                  [styleClass]="data.enrollment.progress === 100 ? 'is-complete' : ''"
+                />
               </div>
 
               <!-- Course Curriculum Accordion -->
@@ -397,19 +403,22 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
                                   <span>{{ lesson.materialType }} &bull; {{ lesson.durationMinutes }} min</span>
                                 </div>
                               </div>
-                              <span
-                                class="cl-badge"
-                                [class.is-done]="lesson.completed"
-                                [class.is-playing]="activeLesson()?.id === lesson.id && !lesson.completed"
-                              >
-                                {{
+                              <p-tag
+                                [value]="
                                   lesson.completed
                                     ? 'Done'
                                     : activeLesson()?.id === lesson.id
                                       ? 'Playing'
                                       : 'Pending'
-                                }}
-                              </span>
+                                "
+                                [severity]="
+                                  lesson.completed
+                                    ? 'success'
+                                    : activeLesson()?.id === lesson.id
+                                      ? 'warn'
+                                      : 'secondary'
+                                "
+                              />
                             </button>
                           }
                         </div>
@@ -1215,7 +1224,7 @@ export class CourseLearningPage implements OnInit {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('courseId'));
       this.courseId.set(id);
-      if (!this.auth.isAuthenticated()) {
+      if (!this.auth.isAuthenticated() || this.auth.user()?.role === 'instructor') {
         this.loading.set(false);
         return;
       }

@@ -81,6 +81,20 @@ paths:
               - intermediate
               - advanced
               - all
+        - name: price
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - free
+              - paid
+        - name: minRating
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 5
         - name: instructorId
           in: query
           schema:

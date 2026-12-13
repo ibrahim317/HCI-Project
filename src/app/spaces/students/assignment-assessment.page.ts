@@ -2,6 +2,10 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ProgressBar } from 'primeng/progressbar';
+import { Tag } from 'primeng/tag';
+import { FileDropzoneDirective } from '../../core/directives/file-dropzone.directive';
 import type {
   ApiErrorResponse,
   AssessmentSubmitResponse,
@@ -17,7 +21,15 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
 @Component({
   selector: 'app-assignment-assessment-page',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, DatePipe, BreadcrumbComponent],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    DatePipe,
+    BreadcrumbComponent,
+    FileDropzoneDirective,
+    Tag,
+    ProgressBar,
+  ],
   template: `
     <app-breadcrumb
       [items]="[
@@ -34,6 +46,12 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
             <h2>Sign in to submit assignments and take assessments</h2>
             <p>Access your enrolled coursework, file submissions, and timed online quizzes.</p>
             <a routerLink="/auth" class="btn-primary">Login / Register</a>
+          </div>
+        } @else if (auth.user()?.role === 'instructor') {
+          <div class="gate-card card-surface">
+            <h2>Signed in as Instructor</h2>
+            <p>Manage assignments, quizzes, and student grading from the Instructor Space.</p>
+            <a routerLink="/instructors/grading" class="btn-primary">Go to Instructor Grading</a>
           </div>
         } @else if (loadingLists()) {
           <div class="gate-card card-surface">Loading your assignments and assessments...</div>
@@ -92,15 +110,22 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
               } @else if (assignmentDetail(); as ad) {
                 <div class="card-head-row">
                   <span class="section-label">Assignment Submission</span>
-                  <span class="status-pill" [class.is-graded]="ad.submission?.status === 'graded'" [class.is-submitted]="ad.submission?.status === 'submitted'">
-                    {{
+                  <p-tag
+                    [value]="
                       ad.submission?.status === 'graded'
                         ? 'Graded'
                         : ad.submission?.status === 'submitted'
                           ? 'Submitted'
                           : 'Pending Submission'
-                    }}
-                  </span>
+                    "
+                    [severity]="
+                      ad.submission?.status === 'graded'
+                        ? 'success'
+                        : ad.submission?.status === 'submitted'
+                          ? 'info'
+                          : 'warn'
+                    "
+                  />
                 </div>
                 <h2>{{ ad.assignment.title }}</h2>
                 <p class="meta-line">
@@ -150,16 +175,18 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                 <form [formGroup]="assignmentForm" (ngSubmit)="submitAssignment(ad.assignment.id)" class="assign-form" novalidate>
                   <div
                     class="dropzone"
-                    [class.is-dragging]="isDragging()"
-                    (dragover)="onDragOver($event)"
-                    (dragleave)="onDragLeave($event)"
-                    (drop)="onDrop($event)"
+                    appFileDropzone
+                    [allowedExtensions]="ad.assignment.allowedFileTypes"
+                    [maxFileSizeMb]="25"
+                    (fileDropped)="onFileDropped($event)"
+                    (fileRejected)="onFileRejected($event)"
                   >
                     <input
                       #fileInput
                       type="file"
                       hidden
-                      (change)="onFilePicked($event)"
+                      [accept]="acceptExtensions(ad.assignment.allowedFileTypes)"
+                      (change)="onFilePicked($event, ad.assignment.allowedFileTypes)"
                     />
                     <span class="drop-icon"><i class="pi pi-cloud-upload" aria-hidden="true"></i></span>
                     <strong>Drag &amp; drop your assignment file here</strong>
@@ -290,12 +317,11 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                     <span>{{ answeredCount() }} / {{ qd.questions.length }} answered</span>
                   </div>
 
-                  <div class="quiz-progress-track">
-                    <div
-                      class="quiz-progress-fill"
-                      [style.width.%]="((currentQuestionIndex() + 1) / qd.questions.length) * 100"
-                    ></div>
-                  </div>
+                  <p-progressbar
+                    [value]="Math.round(((currentQuestionIndex() + 1) / qd.questions.length) * 100)"
+                    [showValue]="false"
+                    [style]="{ height: '8px' }"
+                  />
 
                   <div class="question-box">
                     <h3>Q{{ currentQuestionIndex() + 1 }}. {{ q.prompt }}</h3>
@@ -924,7 +950,9 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly studentService = inject(StudentService);
+  private readonly messageService = inject(MessageService);
   readonly auth = inject(AuthService);
+  readonly Math = Math;
 
   readonly loadingLists = signal(true);
   readonly assignments = signal<StudentAssignmentSummary[]>([]);
@@ -978,7 +1006,7 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    if (!this.auth.isAuthenticated()) {
+    if (!this.auth.isAuthenticated() || this.auth.user()?.role === 'instructor') {
       this.loadingLists.set(false);
       return;
     }
@@ -1028,32 +1056,52 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
     this.loadAssessmentDetail(id);
   }
 
-  onDragOver(event: DragEvent): void {
-    event.preventDefault();
-    this.isDragging.set(true);
+  acceptExtensions(allowedFileTypes: string): string {
+    return allowedFileTypes
+      .split(',')
+      .map((ext) => ext.trim().toLowerCase().replace(/^\./, ''))
+      .filter(Boolean)
+      .map((ext) => `.${ext}`)
+      .join(',');
   }
 
-  onDragLeave(event: DragEvent): void {
-    event.preventDefault();
-    this.isDragging.set(false);
+  onFileDropped(file: File): void {
+    this.selectedFile.set(file);
+    this.assignmentError.set('');
   }
 
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    this.isDragging.set(false);
-    const file = event.dataTransfer?.files?.[0] ?? null;
-    if (file) {
-      this.selectedFile.set(file);
-      this.assignmentError.set('');
-    }
+  onFileRejected(message: string): void {
+    this.assignmentError.set(message);
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Invalid File',
+      detail: message,
+      life: 4000,
+    });
   }
 
-  onFilePicked(event: Event): void {
+  onFilePicked(event: Event, allowedFileTypes: string): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     if (file) {
-      this.selectedFile.set(file);
-      this.assignmentError.set('');
+      const maxBytes = 25 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        this.onFileRejected(`File "${file.name}" exceeds the 25 MB limit.`);
+      } else {
+        const allowed = allowedFileTypes
+          .split(',')
+          .map((e) => e.trim().toLowerCase().replace(/^\./, ''))
+          .filter(Boolean);
+        const ext = file.name.includes('.') ? file.name.split('.').pop()?.trim().toLowerCase() ?? '' : '';
+        if (allowed.length > 0 && (!ext || !allowed.includes(ext))) {
+          this.onFileRejected(
+            `File type ".${ext || 'unknown'}" is not allowed. Accepted types: ${allowed.map((e) => e.toUpperCase()).join(', ')}.`,
+          );
+        } else {
+          this.selectedFile.set(file);
+          this.assignmentError.set('');
+        }
+      }
     }
     input.value = '';
   }
@@ -1093,6 +1141,12 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
       next: (res) => {
         this.assignmentSubmitting.set(false);
         this.assignmentSuccess.set('Assignment submitted successfully!');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Assignment Submitted',
+          detail: 'Your deliverable was uploaded for instructor review.',
+          life: 3500,
+        });
         this.selectedFile.set(null);
         this.assignmentDetail.update((curr) =>
           curr ? { ...curr, submission: res.submission } : curr,
@@ -1257,11 +1311,24 @@ export class AssignmentAssessmentPage implements OnInit, OnDestroy {
       this.remainingSeconds.update((secs) => {
         if (secs <= 1) {
           this.stopTimer();
+          this.handleTimerExpired();
           return 0;
         }
         return secs - 1;
       });
     }, 1000);
+  }
+
+  private handleTimerExpired(): void {
+    const detail = this.assessmentDetail();
+    if (!detail || this.assessmentResult() || this.assessmentSubmitting()) return;
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Time Expired',
+      detail: 'The quiz timer reached 00:00. Your answers are being submitted automatically.',
+      life: 4500,
+    });
+    this.submitAssessment(detail.assessment.id);
   }
 
   private stopTimer(): void {

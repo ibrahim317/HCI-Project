@@ -7,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import type { ApiErrorResponse } from '../../core/models/lms.models';
 import { AuthService } from '../../core/services/auth.service';
 import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcrumb.component';
@@ -458,6 +459,9 @@ export class AuthPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly messageService = inject(MessageService);
+
+  private returnUrl: string | null = null;
 
   readonly showLoginPassword = signal(false);
   readonly showRegPassword = signal(false);
@@ -497,6 +501,8 @@ export class AuthPage implements OnInit {
       if (role === 'instructor' || role === 'student') {
         this.registerForm.controls.role.setValue(role);
       }
+      const nextUrl = params.get('returnUrl');
+      this.returnUrl = nextUrl && nextUrl.startsWith('/') ? nextUrl : null;
     });
   }
 
@@ -526,11 +532,18 @@ export class AuthPage implements OnInit {
     }
 
     this.loginLoading.set(true);
-    const { identifier, password } = this.loginForm.getRawValue();
-    this.auth.login({ identifier, password }).subscribe({
+    const { identifier, password, rememberMe } = this.loginForm.getRawValue();
+    this.auth.login({ identifier, password }, rememberMe).subscribe({
       next: (res) => {
         this.loginLoading.set(false);
-        void this.router.navigate([this.auth.getDashboardRoute(res.user.role)]);
+        this.messageService.add({
+          severity: 'success',
+          summary: `Welcome back, ${res.user.name}`,
+          detail: rememberMe ? 'Session saved on this device.' : 'Signed in for this browser session.',
+          life: 3000,
+        });
+        const target = this.returnUrl ?? this.auth.getDashboardRoute(res.user.role);
+        void this.router.navigateByUrl(target);
       },
       error: (err: { error?: ApiErrorResponse }) => {
         this.loginLoading.set(false);
@@ -555,6 +568,12 @@ export class AuthPage implements OnInit {
       next: (res) => {
         this.registerLoading.set(false);
         this.registerSuccess.set(res.message);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Registration Submitted',
+          detail: res.message,
+          life: 4500,
+        });
         this.registerForm.reset({
           role,
           name: '',

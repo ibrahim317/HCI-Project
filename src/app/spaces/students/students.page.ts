@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ProgressBar } from 'primeng/progressbar';
+import { Tag } from 'primeng/tag';
 import type {
   ApiErrorResponse,
   StudentDashboardPayload,
@@ -17,7 +19,7 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
 @Component({
   selector: 'app-students-page',
   standalone: true,
-  imports: [RouterLink, DatePipe, BreadcrumbComponent, GradeLetterPipe],
+  imports: [RouterLink, DatePipe, BreadcrumbComponent, GradeLetterPipe, ProgressBar, Tag],
   template: `
     <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Student Dashboard' }]" />
 
@@ -224,19 +226,18 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
                               }
                             </span>
                           </div>
-                          <div class="progress-track">
-                            <div
-                              class="progress-fill"
-                              [class.is-done]="course.status === 'completed'"
-                              [style.width.%]="course.progress"
-                            ></div>
-                          </div>
+                          <p-progressbar
+                            [value]="course.progress"
+                            [showValue]="false"
+                            [styleClass]="course.status === 'completed' ? 'is-complete' : ''"
+                          />
                         </div>
 
                         <div class="ec-footer">
-                          <span class="status-chip" [class.is-done]="course.status === 'completed'">
-                            {{ course.status === 'completed' ? 'Completed' : 'In Progress' }}
-                          </span>
+                          <p-tag
+                            [value]="course.status === 'completed' ? 'Completed' : 'In Progress'"
+                            [severity]="course.status === 'completed' ? 'success' : 'info'"
+                          />
                           <a
                             [routerLink]="['/students/courses', course.id]"
                             class="btn-primary ec-btn"

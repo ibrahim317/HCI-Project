@@ -23,12 +23,12 @@ export class AuthService {
   readonly token = this.tokenSignal.asReadonly();
   readonly isAuthenticated = computed(() => Boolean(this.tokenSignal() && this.userSignal()));
 
-  login(payload: LoginPayload): Observable<AuthResponse> {
+  login(payload: LoginPayload, rememberMe = true): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/auth/login', payload).pipe(
       tap((res) => {
         this.tokenSignal.set(res.token);
         this.userSignal.set(res.user);
-        this.persistSession(res.token, res.user);
+        this.persistSession(res.token, res.user, rememberMe);
       }),
     );
   }
@@ -39,11 +39,19 @@ export class AuthService {
 
   logout(): void {
     this.http.post('/api/auth/logout', {}).subscribe({ error: () => undefined });
+    this.clearSession();
+  }
+
+  clearSession(): void {
     this.tokenSignal.set(null);
     this.userSignal.set(null);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
     }
   }
 
@@ -56,9 +64,7 @@ export class AuthService {
       .pipe(
         tap((res) => {
           this.userSignal.set(res.user);
-          if (typeof localStorage !== 'undefined') {
-            localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-          }
+          this.updateStoredUser(res.user);
         }),
       );
   }
@@ -74,20 +80,55 @@ export class AuthService {
     }
   }
 
-  private persistSession(token: string, user: User): void {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  private persistSession(token: string, user: User, rememberMe: boolean): void {
+    this.clearStorageOnly();
+    const target = rememberMe
+      ? typeof localStorage !== 'undefined'
+        ? localStorage
+        : null
+      : typeof sessionStorage !== 'undefined'
+        ? sessionStorage
+        : null;
+    if (!target) return;
+    target.setItem(TOKEN_KEY, token);
+    target.setItem(USER_KEY, JSON.stringify(user));
+  }
+
+  private clearStorageOnly(): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+    }
+  }
+
+  private updateStoredUser(user: User): void {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(TOKEN_KEY)) {
+      sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
   }
 
   private readStoredToken(): string | null {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage.getItem(TOKEN_KEY);
+    if (typeof localStorage !== 'undefined') {
+      const localToken = localStorage.getItem(TOKEN_KEY);
+      if (localToken) return localToken;
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      return sessionStorage.getItem(TOKEN_KEY);
+    }
+    return null;
   }
 
   private readStoredUser(): User | null {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(USER_KEY);
+    const raw =
+      (typeof localStorage !== 'undefined' ? localStorage.getItem(USER_KEY) : null) ??
+      (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(USER_KEY) : null);
     if (!raw) return null;
     try {
       return JSON.parse(raw) as User;

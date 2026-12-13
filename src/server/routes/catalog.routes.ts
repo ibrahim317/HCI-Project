@@ -144,6 +144,8 @@ export function createCatalogRouter(db: Database.Database): Router {
     const search = typeof req.query['search'] === 'string' ? req.query['search'].trim() : '';
     const category = typeof req.query['category'] === 'string' ? req.query['category'].trim() : '';
     const level = typeof req.query['level'] === 'string' ? req.query['level'].trim() : '';
+    const price = typeof req.query['price'] === 'string' ? req.query['price'].trim() : '';
+    const minRatingRaw = typeof req.query['minRating'] === 'string' ? req.query['minRating'].trim() : '';
     const instructorIdRaw = typeof req.query['instructorId'] === 'string' ? req.query['instructorId'].trim() : '';
     const sort = typeof req.query['sort'] === 'string' ? req.query['sort'].trim() : 'newest';
     const page = Math.max(1, Number.parseInt(String(req.query['page'] ?? '1'), 10) || 1);
@@ -172,6 +174,18 @@ export function createCatalogRouter(db: Database.Database): Router {
     if (level && ['beginner', 'intermediate', 'advanced', 'all'].includes(level)) {
       conditions.push('c.level = ?');
       params.push(level);
+    }
+
+    if (price === 'free') {
+      conditions.push('c.price <= 0');
+    } else if (price === 'paid') {
+      conditions.push('c.price > 0');
+    }
+
+    const minRating = Number(minRatingRaw);
+    if (minRatingRaw && Number.isFinite(minRating) && minRating > 0) {
+      conditions.push('COALESCE((SELECT AVG(r.rating) FROM course_reviews r WHERE r.course_id = c.id), 0) >= ?');
+      params.push(minRating);
     }
 
     if (instructorIdRaw && /^\d+$/.test(instructorIdRaw)) {

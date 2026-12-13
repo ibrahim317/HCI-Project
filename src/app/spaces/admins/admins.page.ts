@@ -1,451 +1,1159 @@
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-
 import {
-  AdminService,
-  AdminDashboard,
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { Dialog } from 'primeng/dialog';
+import { Tag } from 'primeng/tag';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+import type { Category, User, UserRole, UserStatus } from '../../core/models/lms.models';
+import {
   AdminCourse,
+  AdminDashboard,
   AdminEnrollment,
+  AdminService,
 } from '../../core/services/admin.service';
 import { AuthService } from '../../core/services/auth.service';
-
-import type {
-  User,
-  UserRole,
-  UserStatus,
-} from '../../core/models/lms.models';
+import { CatalogService } from '../../core/services/catalog.service';
+import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'app-admins-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    TitleCasePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    BreadcrumbComponent,
+    Dialog,
+    Tag,
+  ],
   template: `
-    <main class="admin-page">
-      @if (!auth.isAuthenticated()) {
-        <section class="panel state-panel">
-          <h1>Sign in to access System Administration</h1>
-          <p>Manage user approvals, courses, and student course enrollments.</p>
-          <a routerLink="/auth" class="primary-button state-link">Login / Register</a>
-        </section>
-      } @else if (auth.user()?.role !== 'admin') {
-        <section class="panel state-panel">
-          <h1>Admin access required</h1>
-          <p>
-            You are currently signed in as {{ auth.user()?.name }} ({{ auth.user()?.role | titlecase }}).
-            Sign out and log in with an administrator account to access this space.
-          </p>
-          <button class="primary-button state-link" type="button" (click)="switchAccount()">
-            Logout &amp; Switch Account
-          </button>
-        </section>
-      } @else {
-        <section class="page-heading">
-          <div>
-            <h1>System Administration</h1>
+    <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Admin Dashboard' }]" />
+
+    <section class="admin-section">
+      <div class="edupress-container">
+        @if (!auth.isAuthenticated()) {
+          <div class="gate-card card-surface">
+            <h1>Sign in to access System Administration</h1>
             <p>Manage user approvals, courses, and student course enrollments.</p>
+            <a routerLink="/auth" class="btn-primary">Login / Register</a>
           </div>
-          <button class="primary-button heading-button" type="button" (click)="openCreateCourse()">
-            + Add New Course
-          </button>
-        </section>
-
-        <!-- Dashboard statistics -->
-        <section class="stats-grid" aria-label="Platform overview">
-          <article class="stat-card">
-            <p>Total Users</p>
-            <strong class="stat-number orange">{{ (stats()?.totalUsers ?? 0) | number }}</strong>
-            <small>{{ (stats()?.studentsCount ?? 0) | number }} Students · {{ (stats()?.instructorsCount ?? 0) | number }} Instructors</small>
-          </article>
-          <article class="stat-card">
-            <p>Pending Approvals</p>
-            <strong class="stat-number yellow">{{ (stats()?.pendingApprovals ?? 0) | number }}</strong>
-            <small>Awaiting admin review</small>
-          </article>
-          <article class="stat-card">
-            <p>Active Courses</p>
-            <strong class="stat-number blue">{{ (stats()?.activeCourses ?? 0) | number }}</strong>
-            <small>{{ stats()?.archivedCourses ?? 0 }} Archived courses</small>
-          </article>
-          <article class="stat-card">
-            <p>Total Enrollments</p>
-            <strong class="stat-number green">{{ (stats()?.totalEnrollments ?? 0) | number }}</strong>
-            <small>Across all active terms</small>
-          </article>
-        </section>
-
-        @if (dashboardError()) {
-          <div class="inline-error">
-            {{ dashboardError() }}
-            <button class="link-button" type="button" (click)="loadDashboard()">Try again</button>
+        } @else if (auth.user()?.role !== 'admin') {
+          <div class="gate-card card-surface">
+            <h1>Admin access required</h1>
+            <p>
+              You are currently signed in as {{ auth.user()?.name }} ({{ auth.user()?.role | titlecase }}).
+              Sign out and log in with an administrator account to access this space.
+            </p>
+            <button type="button" class="btn-primary" (click)="switchAccount()">
+              Logout &amp; Switch Account
+            </button>
           </div>
-        }
-
-        <!-- User management -->
-        <section class="panel user-panel">
-          <div class="panel-heading user-panel-heading">
-            <h2>User Management (Approve, Deactivate, Delete)</h2>
-            <div class="compact-filters">
-              <label>Filter:
-                <select aria-label="Filter users by role" [value]="roleFilter()" (change)="onRoleChange($event)">
-                  <option value="">All Roles</option>
-                  <option value="student">Students</option>
-                  <option value="instructor">Instructors</option>
-                  <option value="admin">Admins</option>
-                </select>
-              </label>
-              <span class="filter-divider">|</span>
-              <label>Status:
-                <select aria-label="Filter users by status" [value]="statusFilter()" (change)="onStatusChange($event)">
-                  <option value="">All</option>
-                  <option value="pending">Pending</option>
-                  <option value="active">Active</option>
-                  <option value="deactivated">Deactivated</option>
-                </select>
-              </label>
+        } @else {
+          <!-- Page Heading -->
+          <header class="page-heading">
+            <div>
+              <p class="eyebrow">Administrator Space</p>
+              <h1>System Administration</h1>
+              <p>Manage user approvals, courses, and student course enrollments.</p>
             </div>
-          </div>
+            <div class="heading-actions">
+              <button type="button" class="btn-outline" (click)="openCreateUser()">
+                <i class="pi pi-user-plus" aria-hidden="true"></i> Add New User
+              </button>
+              <button type="button" class="btn-primary" (click)="openCreateCourse()">
+                <i class="pi pi-plus" aria-hidden="true"></i> Add New Course
+              </button>
+            </div>
+          </header>
 
-          <div class="user-search">
-            <input type="search" placeholder="Search users..." [value]="search()" (input)="onSearch($event)" />
-            <button type="button" class="small-add-button" (click)="openCreateUser()">+ Add User</button>
-          </div>
-
-          @if (usersLoading()) {
-            <div class="loading-row">Loading users...</div>
-          } @else if (usersError()) {
-            <div class="inline-error">{{ usersError() }} <button class="link-button" type="button" (click)="loadUsers()">Try again</button></div>
-          } @else {
-            <div class="user-list">
-              @for (user of users(); track user.id) {
-                <article class="user-row">
-                  <div class="user-details">
-                    <strong>{{ user.name }} <span>({{ user.role | titlecase }})</span></strong>
-                    <small>{{ user.email }}</small>
-                  </div>
-                  <div class="user-row-actions">
-                    <span class="user-status" [ngClass]="user.status">{{ user.status | titlecase }}</span>
-                    @if (user.status === 'pending') {
-                      <button class="pill-button approve" [disabled]="busyUserId() === user.id" (click)="approveUser(user)">Approve</button>
-                    } @else if (user.status === 'active') {
-                      <button class="pill-button deactivate" [disabled]="busyUserId() === user.id" (click)="changeUserStatus(user, 'deactivated')">Deactivate</button>
-                    } @else {
-                      <button class="pill-button activate" [disabled]="busyUserId() === user.id" (click)="changeUserStatus(user, 'active')">Activate</button>
-                    }
-                    <button class="pill-button delete" [disabled]="busyUserId() === user.id" (click)="deleteUser(user)">Delete</button>
-                  </div>
-                </article>
-              } @empty {
-                <div class="empty-row">No users found.</div>
-              }
+          @if (dashboardError()) {
+            <div class="inline-alert is-error" role="alert">
+              <span>{{ dashboardError() }}</span>
+              <button type="button" class="link-btn" (click)="loadDashboard()">Try again</button>
             </div>
           }
-        </section>
 
-        <!-- Lower two-column section -->
-        <section class="bottom-grid">
-          <section class="panel course-panel">
-            <div class="panel-heading">
-              <h2>Course Management</h2>
-              <button class="small-add-button" type="button" (click)="openCreateCourse()">+ Add Course</button>
+          <!-- KPI Row -->
+          <section class="kpi-grid" aria-label="Platform overview">
+            <article class="kpi-card card-surface">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Users</span>
+                <span class="kpi-icon"><i class="pi pi-users" aria-hidden="true"></i></span>
+              </div>
+              <strong class="kpi-value orange">{{ (stats()?.totalUsers ?? 0) | number }}</strong>
+              <span class="kpi-sub">
+                {{ (stats()?.studentsCount ?? 0) | number }} Students &bull;
+                {{ (stats()?.instructorsCount ?? 0) | number }} Instructors
+              </span>
+            </article>
+
+            <article class="kpi-card card-surface">
+              <div class="kpi-top">
+                <span class="kpi-label">Pending Approvals</span>
+                <span class="kpi-icon yellow"><i class="pi pi-clock" aria-hidden="true"></i></span>
+              </div>
+              <strong class="kpi-value yellow-text">{{ (stats()?.pendingApprovals ?? 0) | number }}</strong>
+              <span class="kpi-sub">Awaiting admin review</span>
+            </article>
+
+            <article class="kpi-card card-surface">
+              <div class="kpi-top">
+                <span class="kpi-label">Active Courses</span>
+                <span class="kpi-icon blue"><i class="pi pi-book" aria-hidden="true"></i></span>
+              </div>
+              <strong class="kpi-value blue-text">{{ (stats()?.activeCourses ?? 0) | number }}</strong>
+              <span class="kpi-sub">
+                {{ stats()?.draftCourses ?? 0 }} Draft &bull; {{ stats()?.archivedCourses ?? 0 }} Archived
+              </span>
+            </article>
+
+            <article class="kpi-card card-surface">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Enrollments</span>
+                <span class="kpi-icon green"><i class="pi pi-check-circle" aria-hidden="true"></i></span>
+              </div>
+              <strong class="kpi-value green-text">{{ (stats()?.totalEnrollments ?? 0) | number }}</strong>
+              <span class="kpi-sub">Across all active terms</span>
+            </article>
+          </section>
+
+          <!-- User Management -->
+          <section class="panel-card card-surface user-panel">
+            <div class="panel-head">
+              <div>
+                <h2>User Management (Approve, Deactivate, Delete)</h2>
+                <p>Review newly registered accounts, manage access status, or create accounts directly.</p>
+              </div>
+              <button type="button" class="btn-outline-primary compact-btn" (click)="openCreateUser()">
+                <i class="pi pi-user-plus" aria-hidden="true"></i> Add User
+              </button>
             </div>
 
-            <div class="mini-filter">
-              <input type="search" placeholder="Search courses..." [value]="courseSearch()" (input)="onCourseSearch($event)" />
-              <select aria-label="Filter courses" [value]="courseStatusFilter()" (change)="onCourseStatusChange($event)">
-                <option value="">All</option>
-                <option value="published">Active</option>
-                <option value="draft">Draft</option>
-                <option value="archived">Archived</option>
+            <form [formGroup]="userFilterForm" class="toolbar-row" aria-label="Filter users">
+              <div class="search-input-wrap">
+                <i class="pi pi-search" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  formControlName="search"
+                  placeholder="Search users by name, username, or email..."
+                  aria-label="Search users"
+                />
+              </div>
+              <select formControlName="role" aria-label="Filter users by role">
+                <option value="">All Roles</option>
+                <option value="student">Students</option>
+                <option value="instructor">Instructors</option>
+                <option value="admin">Admins</option>
               </select>
-            </div>
+              <select formControlName="status" aria-label="Filter users by status">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending Approval</option>
+                <option value="active">Active</option>
+                <option value="deactivated">Deactivated</option>
+              </select>
+            </form>
 
-            @if (coursesLoading()) {
-              <div class="loading-row">Loading courses...</div>
-            } @else if (coursesError()) {
-              <div class="inline-error">{{ coursesError() }} <button class="link-button" type="button" (click)="loadCourses()">Try again</button></div>
+            @if (usersLoading()) {
+              <div class="state-row">Loading users...</div>
+            } @else if (usersError()) {
+              <div class="inline-alert is-error" role="alert">
+                <span>{{ usersError() }}</span>
+                <button type="button" class="link-btn" (click)="loadUsers()">Try again</button>
+              </div>
+            } @else if (users().length === 0) {
+              <div class="state-row">No users match the current filter.</div>
             } @else {
-              <div class="course-list">
-                @for (course of courses(); track course.id) {
-                  <article class="course-row">
-                    <div class="course-details">
-                      <strong>{{ course.title }}</strong>
-                      <small>{{ course.instructorName || ('Instructor #' + course.instructorId) }} · {{ course.studentCount ?? 0 }} Students · {{ course.status === 'published' ? 'Active' : (course.status | titlecase) }}</small>
+              <div class="item-list">
+                @for (user of users(); track user.id) {
+                  <article class="list-row">
+                    <div class="row-info">
+                      <div class="row-title-line">
+                        <strong>{{ user.name }}</strong>
+                        <p-tag [value]="user.role | titlecase" severity="info" />
+                      </div>
+                      <span class="row-meta">{{ user.email }} &bull; &#64;{{ user.username }}</span>
                     </div>
-                    <div class="course-actions">
-                      <button class="pill-button edit" (click)="openEditCourse(course)" [disabled]="busyCourseId() === course.id">Edit</button>
-                      @if (course.status === 'archived') {
-                        <button class="pill-button restore" (click)="restoreCourse(course)" [disabled]="busyCourseId() === course.id">Restore</button>
+
+                    <div class="row-actions">
+                      <p-tag
+                        [value]="user.status === 'pending' ? 'Pending Approval' : (user.status | titlecase)"
+                        [severity]="userStatusSeverity(user.status)"
+                      />
+
+                      @if (user.status === 'pending') {
+                        <button
+                          type="button"
+                          class="pill-btn approve"
+                          [disabled]="busyUserId() === user.id"
+                          (click)="approveUser(user)"
+                        >
+                          Approve
+                        </button>
+                      } @else if (user.status === 'active') {
+                        <button
+                          type="button"
+                          class="pill-btn warn"
+                          [disabled]="busyUserId() === user.id || user.id === auth.user()?.id"
+                          (click)="changeUserStatus(user, 'deactivated')"
+                        >
+                          Deactivate
+                        </button>
                       } @else {
-                        <button class="pill-button archive" (click)="archiveCourse(course)" [disabled]="busyCourseId() === course.id">Archive</button>
+                        <button
+                          type="button"
+                          class="pill-btn approve"
+                          [disabled]="busyUserId() === user.id"
+                          (click)="changeUserStatus(user, 'active')"
+                        >
+                          Activate
+                        </button>
                       }
+
+                      <button
+                        type="button"
+                        class="pill-btn danger"
+                        [disabled]="busyUserId() === user.id || user.id === auth.user()?.id"
+                        (click)="confirmDeleteUser(user)"
+                      >
+                        Delete
+                      </button>
                     </div>
                   </article>
-                } @empty {
-                  <div class="empty-row">No courses found.</div>
                 }
               </div>
             }
           </section>
 
-          <section class="panel enrollment-panel">
-            <div class="panel-heading">
-              <h2>Assign Students To Courses</h2>
-            </div>
-            <p class="panel-description">Manage student enrollment and access to course materials.</p>
-
-            <div class="assign-controls">
-              <select aria-label="Select course" [(ngModel)]="selectedCourseId" name="selectedCourseId" (ngModelChange)="loadEnrollments()">
-                <option [ngValue]="null">Course: Select Course</option>
-                @for (course of courses(); track course.id) {
-                  <option [ngValue]="course.id">Course: {{ course.title }}</option>
-                }
-              </select>
-              <select aria-label="Select student" [(ngModel)]="selectedStudentId" name="selectedStudentId">
-                <option [ngValue]="null">Student: Select Student</option>
-                @for (student of studentOptions(); track student.id) {
-                  <option [ngValue]="student.id">Student: {{ student.name }}</option>
-                }
-              </select>
-              <button class="assign-button" type="button" (click)="assignStudent()" [disabled]="assigning()">Assign</button>
-            </div>
-
-            @if (enrollmentsLoading()) {
-              <div class="loading-row">Loading enrollments...</div>
-            } @else if (enrollmentsError()) {
-              <div class="inline-error">{{ enrollmentsError() }} <button class="link-button" type="button" (click)="loadEnrollments()">Try again</button></div>
-            } @else {
-              <div class="enrollment-list">
-                @for (enrollment of enrollments(); track enrollment.courseId + '-' + enrollment.studentId) {
-                  <article class="enrollment-row">
-                    <div>
-                      <strong>{{ enrollment.studentName }}</strong>
-                      <small>Enrolled {{ enrollment.enrolledAt | date:'MMM dd, yyyy' }} · {{ enrollment.progress >= 100 ? 'Completed' : 'Full Access' }}</small>
-                    </div>
-                    <button class="pill-button remove" type="button" (click)="removeStudent(enrollment)" [disabled]="removingEnrollmentKey() === enrollment.courseId + '-' + enrollment.studentId">Remove</button>
-                  </article>
-                } @empty {
-                  <div class="empty-row">No students assigned to this course yet.</div>
-                }
-              </div>
-            }
-          </section>
-        </section>
-
-        @if (actionMessage()) {
-          <div class="toast-message">{{ actionMessage() }}</div>
-        }
-
-        <!-- Add user modal -->
-        @if (showCreateUser()) {
-          <div class="modal-backdrop" (click)="closeCreateUser()">
-            <section class="modal" (click)="$event.stopPropagation()">
-              <div class="modal-heading">
-                <h2>Add New User</h2>
-                <button class="close-button" type="button" (click)="closeCreateUser()">×</button>
-              </div>
-              @if (createError()) { <div class="inline-error">{{ createError() }}</div> }
-              <form (ngSubmit)="createUser()">
-                <label>Full Name</label>
-                <input name="name" [(ngModel)]="newUser.name" required minlength="2" />
-                <label>Username</label>
-                <input name="username" [(ngModel)]="newUser.username" required />
-                <label>Email Address</label>
-                <input name="email" type="email" [(ngModel)]="newUser.email" required />
-                <label>Password</label>
-                <input name="password" type="password" [(ngModel)]="newUser.password" required minlength="8" />
-                <label>Role</label>
-                <select name="role" [(ngModel)]="newUser.role">
-                  <option value="student">Student</option><option value="instructor">Instructor</option><option value="admin">Admin</option>
-                </select>
-                <label>Status</label>
-                <select name="status" [(ngModel)]="newUser.status">
-                  <option value="active">Active</option><option value="pending">Pending</option><option value="deactivated">Deactivated</option>
-                </select>
-                <label>Bio (Optional)</label>
-                <textarea name="bio" [(ngModel)]="newUser.bio" rows="2"></textarea>
-                <div class="modal-actions">
-                  <button class="cancel-button" type="button" (click)="closeCreateUser()">Cancel</button>
-                  <button class="primary-button" type="submit" [disabled]="creatingUser()">{{ creatingUser() ? 'Creating...' : 'Create User' }}</button>
+          <!-- Lower Two-Column Grid: Course Management & Assign Students -->
+          <section class="bottom-grid">
+            <!-- Course Management -->
+            <section class="panel-card card-surface">
+              <div class="panel-head">
+                <div>
+                  <h2>Course Management</h2>
+                  <p>Add, edit, archive, or restore platform courses.</p>
                 </div>
+                <button type="button" class="btn-primary compact-btn" (click)="openCreateCourse()">
+                  <i class="pi pi-plus" aria-hidden="true"></i> Add Course
+                </button>
+              </div>
+
+              <form [formGroup]="courseFilterForm" class="toolbar-row compact" aria-label="Filter courses">
+                <div class="search-input-wrap">
+                  <i class="pi pi-search" aria-hidden="true"></i>
+                  <input
+                    type="search"
+                    formControlName="search"
+                    placeholder="Search courses..."
+                    aria-label="Search courses"
+                  />
+                </div>
+                <select formControlName="status" aria-label="Filter courses by status">
+                  <option value="">All Statuses</option>
+                  <option value="published">Active (Published)</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
               </form>
-            </section>
-          </div>
-        }
 
-        <!-- Add/edit course modal -->
-        @if (showCourseModal()) {
-          <div class="modal-backdrop" (click)="closeCourseModal()">
-            <section class="modal" (click)="$event.stopPropagation()">
-              <div class="modal-heading">
-                <h2>{{ editingCourseId() !== null ? 'Edit Course' : 'Add Course' }}</h2>
-                <button class="close-button" type="button" (click)="closeCourseModal()">×</button>
-              </div>
-              @if (courseFormError()) { <div class="inline-error">{{ courseFormError() }}</div> }
-              <form (ngSubmit)="saveCourse()">
-                <label>Course Title *</label>
-                <input name="courseTitle" [(ngModel)]="newCourse.title" required />
-                <label>Description</label>
-                <textarea name="courseDescription" [(ngModel)]="newCourse.description" rows="3"></textarea>
-                <div class="form-grid">
-                  <div><label>Category ID</label><input name="categoryId" type="number" min="1" [(ngModel)]="newCourse.categoryId" /></div>
-                  <div><label>Instructor ID *</label><input name="instructorId" type="number" min="1" [(ngModel)]="newCourse.instructorId" required /></div>
+              @if (coursesLoading()) {
+                <div class="state-row">Loading courses...</div>
+              } @else if (coursesError()) {
+                <div class="inline-alert is-error" role="alert">
+                  <span>{{ coursesError() }}</span>
+                  <button type="button" class="link-btn" (click)="loadCourses()">Try again</button>
                 </div>
-                <div class="form-grid">
-                  <div>
-                    <label>Course Level</label>
-                    <select name="courseLevel" [(ngModel)]="newCourse.level">
-                      <option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="all">All Levels</option>
+              } @else if (courses().length === 0) {
+                <div class="state-row">No courses match the current filter.</div>
+              } @else {
+                <div class="item-list">
+                  @for (course of courses(); track course.id) {
+                    <article class="list-row">
+                      <div class="row-info">
+                        <div class="row-title-line">
+                          <strong>{{ course.title }}</strong>
+                          <p-tag
+                            [value]="course.status === 'published' ? 'Active' : (course.status | titlecase)"
+                            [severity]="courseStatusSeverity(course.status)"
+                          />
+                        </div>
+                        <span class="row-meta">
+                          {{ course.instructorName || ('Instructor #' + course.instructorId) }}
+                          &bull; {{ course.studentCount ?? 0 }} Students
+                          @if (course.categoryName) {
+                            &bull; {{ course.categoryName }}
+                          }
+                        </span>
+                      </div>
+
+                      <div class="row-actions">
+                        <button
+                          type="button"
+                          class="pill-btn warn"
+                          [disabled]="busyCourseId() === course.id"
+                          (click)="openEditCourse(course)"
+                        >
+                          Edit
+                        </button>
+                        @if (course.status === 'archived') {
+                          <button
+                            type="button"
+                            class="pill-btn approve"
+                            [disabled]="busyCourseId() === course.id"
+                            (click)="restoreCourse(course)"
+                          >
+                            Restore
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            class="pill-btn neutral"
+                            [disabled]="busyCourseId() === course.id"
+                            (click)="confirmArchiveCourse(course)"
+                          >
+                            Archive
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="pill-btn danger"
+                          [disabled]="busyCourseId() === course.id"
+                          (click)="confirmDeleteCourse(course)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <!-- Assign Students to Courses -->
+            <section class="panel-card card-surface">
+              <div class="panel-head">
+                <div>
+                  <h2>Assign Students to Courses</h2>
+                  <p>Manage student enrollment and access to course materials.</p>
+                </div>
+              </div>
+
+              <form [formGroup]="assignForm" (ngSubmit)="assignStudent()" class="assign-form" novalidate>
+                <div class="assign-selects">
+                  <div class="field-group">
+                    <label for="assign-course">Course</label>
+                    <select id="assign-course" formControlName="courseId">
+                      <option [ngValue]="null">Select a course...</option>
+                      @for (course of allCourses(); track course.id) {
+                        <option [ngValue]="course.id">
+                          {{ course.title }} ({{ course.status === 'published' ? 'Active' : (course.status | titlecase) }})
+                        </option>
+                      }
                     </select>
                   </div>
-                  <div><label>Duration (Weeks)</label><input name="durationWeeks" type="number" min="1" [(ngModel)]="newCourse.durationWeeks" required /></div>
+
+                  <div class="field-group">
+                    <label for="assign-student">Active Student</label>
+                    <select id="assign-student" formControlName="studentId">
+                      <option [ngValue]="null">Select a student...</option>
+                      @for (student of activeStudents(); track student.id) {
+                        <option [ngValue]="student.id">{{ student.name }} ({{ student.email }})</option>
+                      }
+                    </select>
+                  </div>
                 </div>
-                <label>Price (USD)</label>
-                <input name="coursePrice" type="number" min="0" step="0.01" [(ngModel)]="newCourse.price" />
-                <label>Thumbnail Image URL</label>
-                <input name="thumbnailUrl" type="url" [(ngModel)]="newCourse.thumbnailUrl" />
-                <label>Course Status</label>
-                <select name="courseStatus" [(ngModel)]="newCourse.status">
-                  <option value="draft">Draft</option><option value="published">Published</option>
-                </select>
-                <div class="modal-actions">
-                  <button class="cancel-button" type="button" (click)="closeCourseModal()">Cancel</button>
-                  <button class="primary-button" type="submit" [disabled]="savingCourse()">{{ savingCourse() ? 'Saving...' : editingCourseId() !== null ? 'Save Changes' : 'Create Course' }}</button>
-                </div>
+
+                @if (assignForm.touched && assignForm.invalid) {
+                  <span class="field-error">Please select both a course and an active student.</span>
+                }
+
+                <button type="submit" class="btn-primary compact-btn assign-submit" [disabled]="assigning()">
+                  <i class="pi pi-user-plus" aria-hidden="true"></i>
+                  {{ assigning() ? 'Assigning...' : 'Assign Student' }}
+                </button>
               </form>
+
+              @if (enrollmentsLoading()) {
+                <div class="state-row">Loading enrollments...</div>
+              } @else if (enrollmentsError()) {
+                <div class="inline-alert is-error" role="alert">
+                  <span>{{ enrollmentsError() }}</span>
+                  <button type="button" class="link-btn" (click)="loadEnrollments()">Try again</button>
+                </div>
+              } @else if (enrollments().length === 0) {
+                <div class="state-row">No students assigned to this course yet.</div>
+              } @else {
+                <div class="item-list">
+                  @for (enrollment of enrollments(); track enrollment.courseId + '-' + enrollment.studentId) {
+                    <article class="list-row">
+                      <div class="row-info">
+                        <strong>{{ enrollment.studentName }}</strong>
+                        <span class="row-meta">
+                          Enrolled {{ enrollment.enrolledAt | date: 'MMM dd, yyyy' }}
+                          &bull; {{ enrollment.progress >= 100 ? 'Completed' : 'Full Access (' + enrollment.progress + '%)' }}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        class="pill-btn danger"
+                        [disabled]="removingEnrollmentKey() === enrollment.courseId + '-' + enrollment.studentId"
+                        (click)="confirmRemoveStudent(enrollment)"
+                      >
+                        Remove
+                      </button>
+                    </article>
+                  }
+                </div>
+              }
             </section>
-          </div>
+          </section>
+
+          <!-- PrimeNG Add User Dialog (Reactive Form) -->
+          <p-dialog
+            header="Add New User"
+            [visible]="showCreateUser()"
+            (visibleChange)="showCreateUser.set($event)"
+            [modal]="true"
+            [draggable]="false"
+            [style]="{ width: '540px' }"
+          >
+            <form [formGroup]="createUserForm" (ngSubmit)="createUser()" class="modal-form" novalidate>
+              @if (createError()) {
+                <div class="inline-alert is-error" role="alert">{{ createError() }}</div>
+              }
+
+              <div class="field-group">
+                <label for="new-user-name">Full Name *</label>
+                <input
+                  id="new-user-name"
+                  type="text"
+                  formControlName="name"
+                  placeholder="e.g. Dr. Tarek Zaki"
+                  [class.is-invalid]="isInvalid(createUserForm.controls.name)"
+                />
+                @if (isInvalid(createUserForm.controls.name)) {
+                  <span class="field-error">Full name must be at least 2 characters.</span>
+                }
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="new-user-username">Username *</label>
+                  <input
+                    id="new-user-username"
+                    type="text"
+                    formControlName="username"
+                    placeholder="tarek.zaki"
+                    [class.is-invalid]="isInvalid(createUserForm.controls.username)"
+                  />
+                  @if (isInvalid(createUserForm.controls.username)) {
+                    <span class="field-error">Min 3 chars (letters, numbers, ., _, -).</span>
+                  }
+                </div>
+
+                <div class="field-group">
+                  <label for="new-user-email">Email Address *</label>
+                  <input
+                    id="new-user-email"
+                    type="email"
+                    formControlName="email"
+                    placeholder="tarek.zaki@edupress.edu"
+                    [class.is-invalid]="isInvalid(createUserForm.controls.email)"
+                  />
+                  @if (isInvalid(createUserForm.controls.email)) {
+                    <span class="field-error">Enter a valid email address.</span>
+                  }
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="new-user-password">Password * (min 6 chars)</label>
+                <input
+                  id="new-user-password"
+                  type="password"
+                  formControlName="password"
+                  placeholder="Enter a secure password"
+                  [class.is-invalid]="isInvalid(createUserForm.controls.password)"
+                />
+                @if (isInvalid(createUserForm.controls.password)) {
+                  <span class="field-error">Password must be at least 6 characters.</span>
+                }
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="new-user-role">Role *</label>
+                  <select id="new-user-role" formControlName="role">
+                    <option value="student">Student</option>
+                    <option value="instructor">Instructor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label for="new-user-status">Initial Status *</label>
+                  <select id="new-user-status" formControlName="status">
+                    <option value="active">Active</option>
+                    <option value="pending">Pending</option>
+                    <option value="deactivated">Deactivated</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="new-user-bio">Bio (Optional)</label>
+                <textarea id="new-user-bio" rows="2" formControlName="bio" placeholder="Short biography or department..."></textarea>
+              </div>
+
+              <div class="modal-footer-actions">
+                <button type="button" class="btn-outline compact-btn" (click)="closeCreateUser()">Cancel</button>
+                <button type="submit" class="btn-primary compact-btn" [disabled]="creatingUser()">
+                  {{ creatingUser() ? 'Creating...' : 'Create User' }}
+                </button>
+              </div>
+            </form>
+          </p-dialog>
+
+          <!-- PrimeNG Add / Edit Course Dialog (Reactive Form with Dropdowns) -->
+          <p-dialog
+            [header]="editingCourseId() !== null ? 'Edit Course' : 'Add New Course'"
+            [visible]="showCourseModal()"
+            (visibleChange)="showCourseModal.set($event)"
+            [modal]="true"
+            [draggable]="false"
+            [style]="{ width: '600px' }"
+          >
+            <form [formGroup]="courseForm" (ngSubmit)="saveCourse()" class="modal-form" novalidate>
+              @if (courseFormError()) {
+                <div class="inline-alert is-error" role="alert">{{ courseFormError() }}</div>
+              }
+
+              <div class="field-group">
+                <label for="course-title">Course Title *</label>
+                <input
+                  id="course-title"
+                  type="text"
+                  formControlName="title"
+                  placeholder="e.g., Human-Computer Interaction & UX Prototyping"
+                  [class.is-invalid]="isInvalid(courseForm.controls.title)"
+                />
+                @if (isInvalid(courseForm.controls.title)) {
+                  <span class="field-error">Course title must be at least 3 characters.</span>
+                }
+              </div>
+
+              <div class="field-group">
+                <label for="course-desc">Description</label>
+                <textarea
+                  id="course-desc"
+                  rows="3"
+                  formControlName="description"
+                  placeholder="Course objectives, prerequisites, and key topics..."
+                ></textarea>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="course-cat">Category</label>
+                  <select id="course-cat" formControlName="categoryId">
+                    <option [ngValue]="null">Uncategorized</option>
+                    @for (cat of categories(); track cat.id) {
+                      <option [ngValue]="cat.id">{{ cat.name }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label for="course-instructor">Instructor *</label>
+                  <select
+                    id="course-instructor"
+                    formControlName="instructorId"
+                    [class.is-invalid]="isInvalid(courseForm.controls.instructorId)"
+                  >
+                    <option [ngValue]="null" disabled>Select an instructor...</option>
+                    @for (inst of instructorOptions(); track inst.id) {
+                      <option [ngValue]="inst.id">{{ inst.name }} ({{ inst.email }})</option>
+                    }
+                  </select>
+                  @if (isInvalid(courseForm.controls.instructorId)) {
+                    <span class="field-error">Please select an instructor.</span>
+                  }
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="course-level">Course Level</label>
+                  <select id="course-level" formControlName="level">
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                    <option value="all">All Levels</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label for="course-weeks">Duration (Weeks) *</label>
+                  <input
+                    id="course-weeks"
+                    type="number"
+                    min="1"
+                    max="104"
+                    formControlName="durationWeeks"
+                    [class.is-invalid]="isInvalid(courseForm.controls.durationWeeks)"
+                  />
+                  @if (isInvalid(courseForm.controls.durationWeeks)) {
+                    <span class="field-error">Duration must be between 1 and 104 weeks.</span>
+                  }
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="course-price">Price (USD)</label>
+                  <input
+                    id="course-price"
+                    type="number"
+                    min="0"
+                    max="10000"
+                    step="0.01"
+                    formControlName="price"
+                    [class.is-invalid]="isInvalid(courseForm.controls.price)"
+                  />
+                  @if (isInvalid(courseForm.controls.price)) {
+                    <span class="field-error">Price must be between 0 and 10,000.</span>
+                  }
+                </div>
+
+                <div class="field-group">
+                  <label for="course-status">Course Status</label>
+                  <select id="course-status" formControlName="status">
+                    <option value="draft">Draft</option>
+                    <option value="published">Published (Active)</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="course-thumb">Thumbnail Image Path or URL (Optional)</label>
+                <input
+                  id="course-thumb"
+                  type="text"
+                  formControlName="thumbnailUrl"
+                  placeholder="/assets/course-1.png or https://..."
+                />
+              </div>
+
+              <div class="modal-footer-actions">
+                <button type="button" class="btn-outline compact-btn" (click)="closeCourseModal()">Cancel</button>
+                <button type="submit" class="btn-primary compact-btn" [disabled]="savingCourse()">
+                  {{ savingCourse() ? 'Saving...' : editingCourseId() !== null ? 'Save Changes' : 'Create Course' }}
+                </button>
+              </div>
+            </form>
+          </p-dialog>
         }
-      }
-    </main>
+      </div>
+    </section>
   `,
-  styles: [`
-    :host { display:block; background:#fff; color:#171717; font-family:Arial,Helvetica,sans-serif; }
-    .admin-page { width:min(70%,1120px); margin:0 auto; padding:28px 0 54px; }
-    .state-panel { text-align:center; padding:34px 20px; }
-    .state-panel p { margin:8px 0 18px; color:#666; font-size:12px; }
-    .state-link { display:inline-block; text-decoration:none; padding:9px 18px; font-size:11px; }
-    .page-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
-    h1 { margin:0 0 5px; font-size:17px; line-height:1.25; font-weight:700; color:#161616; }
-    .page-heading p { margin:0; color:#777; font-size:9px; }
-    button, input, select, textarea { font:inherit; }
-    button { cursor:pointer; }
-    button:disabled { opacity:.5; cursor:not-allowed; }
-    .primary-button,.assign-button,.small-add-button { border:0; border-radius:18px; background:#f47c32; color:#fff; font-size:9px; padding:7px 13px; white-space:nowrap; }
-    .primary-button:hover,.assign-button:hover,.small-add-button:hover { background:#e96d25; }
-    .heading-button { padding:8px 15px; }
-    .stats-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:19px; }
-    .stat-card { min-height:78px; box-sizing:border-box; padding:13px 12px 10px; border:1px solid #ededed; border-radius:9px; background:#fff; box-shadow:0 2px 7px rgba(0,0,0,.045); }
-    .stat-card p { margin:0 0 4px; color:#777; font-size:8px; }
-    .stat-number { display:block; font-size:23px; line-height:1.05; font-weight:700; margin-bottom:5px; }
-    .stat-card small { display:block; color:#aaa; font-size:7px; white-space:nowrap; }
-    .orange { color:#f07832; } .yellow { color:#e7b900; } .blue { color:#3c88c8; } .green { color:#54ae39; }
-    .panel { min-width:0; border:1px solid #ededed; border-radius:11px; background:#fff; box-shadow:0 3px 9px rgba(0,0,0,.075); padding:13px; }
-    .user-panel { margin-bottom:19px; }
-    .panel-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .panel-heading h2 { margin:0; font-size:13px; line-height:1.25; font-weight:700; }
-    .compact-filters { display:flex; align-items:center; gap:6px; color:#666; font-size:8px; white-space:nowrap; }
-    .compact-filters label { display:flex; align-items:center; gap:3px; }
-    .compact-filters select { width:auto; max-width:75px; border:0; outline:0; color:#555; background:transparent; padding:2px 0; font-size:8px; }
-    .filter-divider { color:#bbb; }
-    .user-search { display:none; gap:7px; margin-top:9px; }
-    .user-search input,.mini-filter input,.mini-filter select { min-width:0; border:1px solid #e6e6e6; border-radius:5px; padding:6px 8px; font-size:9px; }
-    .user-search input { flex:1; }
-    .user-list { display:grid; gap:5px; margin-top:9px; }
-    .user-row { min-height:36px; display:flex; align-items:center; justify-content:space-between; gap:10px; border-radius:6px; background:#f6f6f6; padding:6px 9px; box-sizing:border-box; }
-    .user-details { min-width:0; }
-    .user-details strong,.course-details strong,.enrollment-row strong { display:block; color:#222; font-size:8px; font-weight:700; }
-    .user-details strong span { font-weight:400; }
-    .user-details small,.course-details small,.enrollment-row small { display:block; color:#777; font-size:7px; margin-top:3px; }
-    .user-row-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
-    .user-status { min-width:65px; text-align:right; font-size:7px; }
-    .user-status.pending { color:#d6a900; } .user-status.active { color:#62ae45; } .user-status.deactivated { color:#999; }
-    .pill-button { border:1px solid currentColor; border-radius:14px; padding:4px 9px; background:#fff; font-size:8px; line-height:1.2; white-space:nowrap; }
-    .approve { color:#4da44c; } .deactivate { color:#e58a42; } .activate { color:#e58a42; } .delete,.remove { color:#d94e4e; } .edit { color:#e58a42; } .archive { color:#777; } .restore { color:#5ca34a; }
-    .bottom-grid { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:13px; }
-    .course-panel,.enrollment-panel { padding:13px; }
-    .course-panel .panel-heading h2,.enrollment-panel .panel-heading h2 { font-size:13px; }
-    .course-list { display:grid; gap:5px; margin-top:9px; }
-    .course-row,.enrollment-row { display:flex; align-items:center; justify-content:space-between; gap:7px; min-height:34px; padding:6px 8px; border-radius:6px; background:#f6f6f6; }
-    .course-details { min-width:0; }
-    .course-details strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .course-details small { white-space:nowrap; }
-    .course-actions { display:flex; gap:5px; flex-shrink:0; }
-    .course-actions .pill-button { padding:4px 8px; }
-    .panel-description { margin:7px 0 9px; color:#777; font-size:8px; }
-    .assign-controls { display:grid; grid-template-columns:1fr 1fr auto; gap:5px; }
-    .assign-controls select { min-width:0; width:100%; border:1px solid #ddd; border-radius:5px; background:#fff; color:#444; padding:5px 6px; font-size:8px; }
-    .assign-button { padding:5px 10px; font-size:8px; }
-    .enrollment-list { display:grid; gap:5px; margin-top:9px; }
-    .enrollment-row { min-height:35px; }
-    .enrollment-row > div { min-width:0; }
-    .enrollment-row strong { font-size:8px; }
-    .enrollment-row small { font-size:7px; }
-    .enrollment-row .pill-button { padding:4px 9px; }
-    .loading-row,.empty-row { padding:13px 8px; color:#888; text-align:center; font-size:9px; }
-    .inline-error { margin:8px 0; padding:8px; border-radius:5px; background:#fff2f2; color:#b84242; font-size:9px; }
-    .link-button { border:0; background:none; color:#d96d2d; text-decoration:underline; font-size:9px; }
-    .toast-message { position:fixed; right:20px; bottom:20px; z-index:30; padding:10px 15px; border-radius:7px; background:#eaf6e7; color:#347c2b; box-shadow:0 3px 12px #0002; font-size:12px; }
-    .modal-backdrop { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:18px; background:#0006; overflow:auto; }
-    .modal { width:min(100%,480px); max-height:90vh; overflow:auto; box-sizing:border-box; padding:22px; border-radius:10px; background:#fff; box-shadow:0 10px 35px #0003; }
-    .modal-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; }
-    .modal-heading h2 { margin:0; font-size:17px; }
-    .close-button { border:0; background:#f3f3f3; border-radius:5px; padding:3px 9px; font-size:20px; }
-    .modal form label { display:block; margin:10px 0 5px; color:#555; font-size:11px; font-weight:600; }
-    .modal form input,.modal form select,.modal form textarea { width:100%; box-sizing:border-box; border:1px solid #ddd; border-radius:5px; padding:9px; background:#fff; font-size:11px; }
-    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
-    .cancel-button { border:0; border-radius:18px; padding:8px 14px; background:#eee; color:#555; font-size:10px; }
-    @media (min-width:1400px) { .admin-page { width:min(70%,1120px); } }
-    @media (max-width:760px) {
-      .admin-page { width:calc(100% - 30px); padding-top:22px; }
-      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-      .bottom-grid { grid-template-columns:1fr; }
-      .user-panel-heading { align-items:flex-start; flex-direction:column; }
-      .compact-filters { align-self:flex-end; }
-      .user-search { display:flex; }
+  styles: `
+    .admin-section {
+      padding: 48px 0 64px;
     }
-    @media (max-width:430px) {
-      .page-heading { align-items:flex-start; flex-direction:column; }
-      .heading-button { align-self:flex-end; }
-      .stat-card { padding:11px 9px; }
-      .stat-card small { white-space:normal; }
-      .user-row { align-items:flex-start; flex-direction:column; }
-      .user-row-actions { width:100%; justify-content:flex-end; }
-      .user-status { margin-right:auto; text-align:left; }
-      .assign-controls { grid-template-columns:1fr 1fr; }
-      .assign-button { grid-column:1/-1; }
+
+    .gate-card {
+      padding: 48px 32px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      color: var(--dark-gray);
     }
-  `],
+
+    .page-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .page-heading h1 {
+      font-size: 36px;
+    }
+
+    .page-heading p:not(.eyebrow) {
+      margin-top: 8px;
+      color: var(--dark-gray);
+      font-size: 17px;
+    }
+
+    .heading-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .kpi-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-label {
+      color: var(--dark-gray);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #fff2ea;
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .kpi-icon.yellow {
+      background: #fff8e6;
+      color: #c98500;
+    }
+
+    .kpi-icon.blue {
+      background: #eef6ff;
+      color: var(--blue);
+    }
+
+    .kpi-icon.green {
+      background: #eff9e9;
+      color: var(--green);
+    }
+
+    .kpi-value {
+      font-family: var(--font-heading);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .kpi-value.orange { color: var(--primary); }
+    .kpi-value.yellow-text { color: #c98500; }
+    .kpi-value.blue-text { color: var(--blue); }
+    .kpi-value.green-text { color: var(--green); }
+
+    .kpi-sub {
+      color: var(--dark-gray);
+      font-size: 14px;
+    }
+
+    .panel-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .user-panel {
+      margin-bottom: 30px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      font-size: 24px;
+    }
+
+    .panel-head p {
+      margin-top: 4px;
+      color: var(--dark-gray);
+      font-size: 15px;
+    }
+
+    .compact-btn {
+      height: 42px;
+      padding: 8px 18px;
+      font-size: 15px;
+    }
+
+    .toolbar-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 180px 190px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .toolbar-row.compact {
+      grid-template-columns: minmax(160px, 1fr) 180px;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input-wrap i {
+      position: absolute;
+      left: 14px;
+      color: var(--grey);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .search-input-wrap input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px 0 38px;
+      border: 1px solid var(--light-grey);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--black);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .search-input-wrap input:focus,
+    .toolbar-row select:focus,
+    .assign-form select:focus,
+    .modal-form input:focus,
+    .modal-form select:focus,
+    .modal-form textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .toolbar-row select,
+    .assign-form select {
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--light-grey);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--black);
+      font-size: 15px;
+      outline: none;
+      width: 100%;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: var(--white-grey);
+      border: 1px solid var(--light-grey);
+    }
+
+    .row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .row-title-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .row-info strong {
+      font-size: 16px;
+      color: var(--black);
+    }
+
+    .row-meta {
+      font-size: 14px;
+      color: var(--dark-gray);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid currentColor;
+      background: var(--white);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pill-btn.approve {
+      color: #2c6d0d;
+      border-color: var(--green);
+    }
+    .pill-btn.approve:hover:not(:disabled) {
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .pill-btn.warn {
+      color: var(--pressed);
+      border-color: var(--primary);
+    }
+    .pill-btn.warn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--white);
+    }
+
+    .pill-btn.neutral {
+      color: var(--dark-gray);
+      border-color: var(--grey);
+    }
+    .pill-btn.neutral:hover:not(:disabled) {
+      background: var(--dark-gray);
+      color: var(--white);
+    }
+
+    .pill-btn.danger {
+      color: #b42318;
+      border-color: var(--red);
+    }
+    .pill-btn.danger:hover:not(:disabled) {
+      background: var(--red);
+      color: var(--white);
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 30px;
+      align-items: start;
+    }
+
+    .assign-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--white-grey);
+      border: 1px solid var(--light-grey);
+    }
+
+    .assign-selects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .assign-submit {
+      align-self: flex-start;
+    }
+
+    .state-row {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--dark-gray);
+      font-size: 15px;
+    }
+
+    .inline-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+    }
+
+    .inline-alert.is-error {
+      background: #fff1f1;
+      border: 1px solid var(--red);
+      color: #b42318;
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-group label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--black);
+    }
+
+    .modal-form input,
+    .modal-form select,
+    .modal-form textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--grey);
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--black);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .modal-form input.is-invalid,
+    .modal-form select.is-invalid,
+    .modal-form textarea.is-invalid {
+      border-color: var(--red);
+    }
+
+    .field-error {
+      color: var(--red);
+      font-size: 13px;
+    }
+
+    .modal-footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--light-grey);
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .toolbar-row,
+      .toolbar-row.compact,
+      .assign-selects,
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `,
 })
 export class AdminsPage implements OnInit {
+  private readonly fb = inject(FormBuilder);
   private readonly adminService = inject(AdminService);
+  private readonly catalogService = inject(CatalogService);
   private readonly router = inject(Router);
+  private readonly messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
   readonly auth = inject(AuthService);
 
   readonly stats = signal<AdminDashboard['kpis'] | null>(null);
-  readonly dashboardLoading = signal(true);
   readonly dashboardError = signal('');
 
   readonly users = signal<User[]>([]);
   readonly activeStudents = signal<User[]>([]);
+  readonly instructorOptions = signal<User[]>([]);
+  readonly categories = signal<Category[]>([]);
   readonly usersLoading = signal(true);
   readonly usersError = signal('');
-  readonly search = signal('');
-  readonly roleFilter = signal('');
-  readonly statusFilter = signal('');
   readonly busyUserId = signal<number | null>(null);
+
   readonly showCreateUser = signal(false);
   readonly creatingUser = signal(false);
   readonly createError = signal('');
-  readonly actionMessage = signal('');
 
   readonly courses = signal<AdminCourse[]>([]);
+  readonly allCourses = signal<AdminCourse[]>([]);
   readonly coursesLoading = signal(true);
   readonly coursesError = signal('');
-  readonly courseSearch = signal('');
-  readonly courseStatusFilter = signal('');
   readonly showCourseModal = signal(false);
   readonly editingCourseId = signal<number | null>(null);
   readonly savingCourse = signal(false);
@@ -457,30 +1165,90 @@ export class AdminsPage implements OnInit {
   readonly enrollmentsError = signal('');
   readonly assigning = signal(false);
   readonly removingEnrollmentKey = signal('');
-  selectedCourseId: number | null = null;
-  selectedStudentId: number | null = null;
 
-  newUser = {
-    name: '', username: '', email: '', password: '',
-    role: 'student' as UserRole, status: 'active' as UserStatus, bio: '',
-  };
+  readonly userFilterForm = this.fb.nonNullable.group({
+    search: [''],
+    role: [''],
+    status: [''],
+  });
 
-  newCourse = {
-    title: '', description: '', categoryId: null as number | null,
-    instructorId: 0,
-    level: 'beginner' as 'beginner' | 'intermediate' | 'advanced' | 'all',
-    durationWeeks: 1, price: 0, thumbnailUrl: '',
-    status: 'draft' as 'draft' | 'published' | 'archived',
-  };
+  readonly courseFilterForm = this.fb.nonNullable.group({
+    search: [''],
+    status: [''],
+  });
 
-  private toastTimer?: ReturnType<typeof setTimeout>;
+  readonly assignForm = this.fb.group({
+    courseId: [null as number | null, Validators.required],
+    studentId: [null as number | null, Validators.required],
+  });
+
+  readonly createUserForm = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+    username: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(60),
+        Validators.pattern(/^[a-zA-Z0-9._-]+$/),
+      ],
+    ],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(128)]],
+    role: ['student' as UserRole, Validators.required],
+    status: ['active' as UserStatus, Validators.required],
+    bio: ['', Validators.maxLength(500)],
+  });
+
+  readonly courseForm = this.fb.group({
+    title: this.fb.nonNullable.control('', [
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(200),
+    ]),
+    description: this.fb.nonNullable.control('', Validators.maxLength(4000)),
+    categoryId: this.fb.control<number | null>(null),
+    instructorId: this.fb.control<number | null>(null, Validators.required),
+    level: this.fb.nonNullable.control<'beginner' | 'intermediate' | 'advanced' | 'all'>(
+      'beginner',
+      Validators.required,
+    ),
+    durationWeeks: this.fb.nonNullable.control(4, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(104),
+    ]),
+    price: this.fb.nonNullable.control(0, [
+      Validators.required,
+      Validators.min(0),
+      Validators.max(10000),
+    ]),
+    thumbnailUrl: this.fb.nonNullable.control('', Validators.maxLength(500)),
+    status: this.fb.nonNullable.control<'draft' | 'published' | 'archived'>(
+      'published',
+      Validators.required,
+    ),
+  });
 
   ngOnInit(): void {
     if (!this.auth.isAuthenticated() || this.auth.user()?.role !== 'admin') {
       return;
     }
+
+    this.userFilterForm.valueChanges
+      .pipe(debounceTime(220), distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)))
+      .subscribe(() => this.loadUsers());
+
+    this.courseFilterForm.valueChanges
+      .pipe(debounceTime(220), distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)))
+      .subscribe(() => this.loadCourses());
+
+    this.assignForm.controls.courseId.valueChanges.subscribe(() => this.loadEnrollments());
+
     this.loadDashboard();
     this.loadUsers();
+    this.loadReferenceData();
+    this.loadAllCoursesForAssign();
     this.loadCourses();
   }
 
@@ -489,30 +1257,28 @@ export class AdminsPage implements OnInit {
     void this.router.navigateByUrl('/auth');
   }
 
-  studentOptions(): User[] {
-    return this.activeStudents();
+  isInvalid(control: AbstractControl): boolean {
+    return control.invalid && (control.dirty || control.touched);
   }
 
-  private showToast(message: string): void {
-    this.actionMessage.set(message);
-    if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.actionMessage.set(''), 4000);
+  userStatusSeverity(status: UserStatus): 'success' | 'warn' | 'secondary' {
+    if (status === 'active') return 'success';
+    if (status === 'pending') return 'warn';
+    return 'secondary';
   }
 
-  private extractErrorMessage(err: unknown, fallback: string): string {
-    const httpErr = err as { error?: { error?: { message?: string }; message?: string } };
-    return httpErr?.error?.error?.message || httpErr?.error?.message || fallback;
+  courseStatusSeverity(status: 'draft' | 'published' | 'archived'): 'success' | 'warn' | 'secondary' {
+    if (status === 'published') return 'success';
+    if (status === 'draft') return 'warn';
+    return 'secondary';
   }
 
   loadDashboard(): void {
-    this.dashboardLoading.set(true);
     this.dashboardError.set('');
     this.adminService.getDashboard().subscribe({
-      next: response => { this.stats.set(response.kpis); this.dashboardLoading.set(false); },
-      error: err => {
-        console.error('Admin dashboard error:', err);
+      next: (res) => this.stats.set(res.kpis),
+      error: (err) => {
         this.dashboardError.set(this.extractErrorMessage(err, 'Dashboard API is unavailable.'));
-        this.dashboardLoading.set(false);
       },
     });
   }
@@ -520,248 +1286,411 @@ export class AdminsPage implements OnInit {
   loadUsers(): void {
     this.usersLoading.set(true);
     this.usersError.set('');
-    const searchTerm = this.search().trim() || undefined;
-    const role = (this.roleFilter() || undefined) as UserRole | undefined;
-    const status = (this.statusFilter() || undefined) as UserStatus | undefined;
-
-    this.adminService.getUsers({ search: searchTerm, role, status }).subscribe({
-      next: response => {
-        this.users.set(response.users);
-        if (!searchTerm && !role && !status) {
-          this.activeStudents.set(response.users.filter(u => u.role === 'student' && u.status === 'active'));
-        }
-        this.usersLoading.set(false);
-      },
-      error: err => {
-        console.error('Admin users error:', err);
-        this.usersError.set(this.extractErrorMessage(err, 'Users API is unavailable.'));
-        this.usersLoading.set(false);
-      },
-    });
+    const { search, role, status } = this.userFilterForm.getRawValue();
+    this.adminService
+      .getUsers({
+        search: search.trim() || undefined,
+        role: (role || undefined) as UserRole | undefined,
+        status: (status || undefined) as UserStatus | undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.users.set(res.users);
+          this.usersLoading.set(false);
+        },
+        error: (err) => {
+          this.usersError.set(this.extractErrorMessage(err, 'Users API is unavailable.'));
+          this.usersLoading.set(false);
+        },
+      });
   }
-
-  onSearch(event: Event): void { this.search.set((event.target as HTMLInputElement).value); this.loadUsers(); }
-  onRoleChange(event: Event): void { this.roleFilter.set((event.target as HTMLSelectElement).value); this.loadUsers(); }
-  onStatusChange(event: Event): void { this.statusFilter.set((event.target as HTMLSelectElement).value); this.loadUsers(); }
 
   approveUser(user: User): void {
     this.busyUserId.set(user.id);
     this.adminService.approveUser(user.id).subscribe({
-      next: () => this.finishUserAction('User approved successfully.'),
-      error: err => this.handleUserActionError(err),
+      next: () => this.finishUserAction(`${user.name} approved and activated.`),
+      error: (err) => this.handleActionError(err, () => this.busyUserId.set(null)),
     });
   }
 
   changeUserStatus(user: User, status: 'active' | 'deactivated'): void {
     this.busyUserId.set(user.id);
     this.adminService.updateUserStatus(user.id, status).subscribe({
-      next: () => this.finishUserAction(status === 'active' ? 'User activated successfully.' : 'User deactivated successfully.'),
-      error: err => this.handleUserActionError(err),
+      next: () =>
+        this.finishUserAction(
+          status === 'active' ? `${user.name} activated.` : `${user.name} deactivated.`,
+        ),
+      error: (err) => this.handleActionError(err, () => this.busyUserId.set(null)),
     });
   }
 
-  deleteUser(user: User): void {
-    if (!window.confirm('Are you sure you want to delete ' + user.name + '?')) return;
-    this.busyUserId.set(user.id);
-    this.adminService.deleteUser(user.id).subscribe({
-      next: () => this.finishUserAction('User deleted successfully.'),
-      error: err => this.handleUserActionError(err),
+  confirmDeleteUser(user: User): void {
+    this.confirmationService.confirm({
+      header: 'Delete User Account',
+      message: `Are you sure you want to permanently delete "${user.name}" (${user.email})?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.busyUserId.set(user.id);
+        this.adminService.deleteUser(user.id).subscribe({
+          next: () => this.finishUserAction(`User "${user.name}" deleted.`),
+          error: (err) => this.handleActionError(err, () => this.busyUserId.set(null)),
+        });
+      },
     });
   }
 
-  private finishUserAction(message: string): void {
-    this.busyUserId.set(null);
-    this.showToast(message);
-    this.refreshActiveStudents();
-    this.loadUsers();
-    this.loadDashboard();
-  }
-
-  private refreshActiveStudents(): void {
-    this.adminService.getUsers({ role: 'student', status: 'active' }).subscribe({
-      next: res => this.activeStudents.set(res.users),
-      error: () => undefined,
+  openCreateUser(): void {
+    this.createError.set('');
+    this.createUserForm.reset({
+      name: '',
+      username: '',
+      email: '',
+      password: '',
+      role: 'student',
+      status: 'active',
+      bio: '',
     });
+    this.showCreateUser.set(true);
   }
 
-  private handleUserActionError(err: unknown): void {
-    console.error('User action error:', err);
-    this.busyUserId.set(null);
-    window.alert(this.extractErrorMessage(err, 'The action could not be completed.'));
+  closeCreateUser(): void {
+    this.showCreateUser.set(false);
+    this.createError.set('');
   }
-
-  openCreateUser(): void { this.createError.set(''); this.showCreateUser.set(true); }
-  closeCreateUser(): void { this.showCreateUser.set(false); this.createError.set(''); }
 
   createUser(): void {
-    this.creatingUser.set(true);
     this.createError.set('');
-    this.adminService.createUser(this.newUser).subscribe({
-      next: () => {
-        this.creatingUser.set(false); this.closeCreateUser();
-        this.newUser = { name: '', username: '', email: '', password: '', role: 'student', status: 'active', bio: '' };
-        this.finishUserAction('User created successfully.');
-      },
-      error: err => {
-        console.error('Create user error:', err);
-        this.creatingUser.set(false);
-        this.createError.set(this.extractErrorMessage(err, 'Could not create user. Please try again.'));
-      },
-    });
+    if (this.createUserForm.invalid) {
+      this.createUserForm.markAllAsTouched();
+      return;
+    }
+
+    this.creatingUser.set(true);
+    const val = this.createUserForm.getRawValue();
+    this.adminService
+      .createUser({
+        name: val.name.trim(),
+        username: val.username.trim(),
+        email: val.email.trim(),
+        password: val.password,
+        role: val.role,
+        status: val.status,
+        bio: val.bio.trim(),
+      })
+      .subscribe({
+        next: (res) => {
+          this.creatingUser.set(false);
+          this.closeCreateUser();
+          this.finishUserAction(`Account for ${res.user.name} created.`);
+        },
+        error: (err) => {
+          this.creatingUser.set(false);
+          this.createError.set(
+            this.extractErrorMessage(err, 'Could not create user. Please verify inputs.'),
+          );
+        },
+      });
   }
 
   loadCourses(): void {
     this.coursesLoading.set(true);
     this.coursesError.set('');
-    this.adminService.getCourses({
-      search: this.courseSearch().trim() || undefined,
-      status: (this.courseStatusFilter() || undefined) as 'draft' | 'published' | 'archived' | undefined,
-    }).subscribe({
-      next: response => {
-        this.courses.set(response.courses);
-        if (this.selectedCourseId === null && this.courses().length) this.selectedCourseId = this.courses()[0].id;
-        this.coursesLoading.set(false);
-        this.loadEnrollments();
-      },
-      error: err => {
-        console.error('Admin courses error:', err);
-        this.coursesError.set(this.extractErrorMessage(err, 'Courses API is unavailable.'));
-        this.coursesLoading.set(false);
-      },
-    });
+    const { search, status } = this.courseFilterForm.getRawValue();
+    this.adminService
+      .getCourses({
+        search: search.trim() || undefined,
+        status: (status || undefined) as 'draft' | 'published' | 'archived' | undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.courses.set(res.courses);
+          this.coursesLoading.set(false);
+        },
+        error: (err) => {
+          this.coursesError.set(this.extractErrorMessage(err, 'Courses API is unavailable.'));
+          this.coursesLoading.set(false);
+        },
+      });
   }
 
-  onCourseSearch(event: Event): void { this.courseSearch.set((event.target as HTMLInputElement).value); this.loadCourses(); }
-  onCourseStatusChange(event: Event): void { this.courseStatusFilter.set((event.target as HTMLSelectElement).value); this.loadCourses(); }
-
   openCreateCourse(): void {
-    this.editingCourseId.set(null); this.courseFormError.set('');
-    this.newCourse = {
-      title: '', description: '', categoryId: null, instructorId: 0,
-      level: 'beginner', durationWeeks: 1, price: 0, thumbnailUrl: '', status: 'draft',
-    };
+    this.editingCourseId.set(null);
+    this.courseFormError.set('');
+    const defaultInstructorId = this.instructorOptions()[0]?.id ?? null;
+    this.courseForm.reset({
+      title: '',
+      description: '',
+      categoryId: this.categories()[0]?.id ?? null,
+      instructorId: defaultInstructorId,
+      level: 'beginner',
+      durationWeeks: 4,
+      price: 0,
+      thumbnailUrl: '',
+      status: 'published',
+    });
     this.showCourseModal.set(true);
   }
 
   openEditCourse(course: AdminCourse): void {
-    this.editingCourseId.set(course.id); this.courseFormError.set('');
-    this.newCourse = {
-      title: course.title, description: course.description || '',
-      categoryId: course.categoryId, instructorId: course.instructorId,
-      level: course.level, durationWeeks: course.durationWeeks,
-      price: course.price, thumbnailUrl: course.thumbnailUrl || '',
-      status: course.status === 'archived' ? 'draft' : course.status,
-    };
+    this.editingCourseId.set(course.id);
+    this.courseFormError.set('');
+    this.courseForm.reset({
+      title: course.title,
+      description: course.description || '',
+      categoryId: course.categoryId ?? null,
+      instructorId: course.instructorId,
+      level: course.level,
+      durationWeeks: course.durationWeeks,
+      price: course.price,
+      thumbnailUrl: course.thumbnailUrl || '',
+      status: course.status,
+    });
     this.showCourseModal.set(true);
   }
 
-  closeCourseModal(): void { this.showCourseModal.set(false); this.courseFormError.set(''); }
+  closeCourseModal(): void {
+    this.showCourseModal.set(false);
+    this.courseFormError.set('');
+  }
 
   saveCourse(): void {
-    if (!this.newCourse.title.trim()) { this.courseFormError.set('Please enter the course title.'); return; }
-    if (!this.newCourse.instructorId || this.newCourse.instructorId < 1) { this.courseFormError.set('Please enter a valid Instructor ID.'); return; }
-    if (this.newCourse.durationWeeks < 1 || this.newCourse.price < 0) { this.courseFormError.set('Please enter valid duration and price values.'); return; }
+    this.courseFormError.set('');
+    if (this.courseForm.invalid) {
+      this.courseForm.markAllAsTouched();
+      return;
+    }
+
+    const raw = this.courseForm.getRawValue();
+    if (!raw.instructorId) {
+      this.courseFormError.set('Please select an instructor.');
+      return;
+    }
 
     this.savingCourse.set(true);
-    this.courseFormError.set('');
     const payload = {
-      ...this.newCourse,
-      title: this.newCourse.title.trim(),
-      categoryId: this.newCourse.categoryId || null,
-      thumbnailUrl: this.newCourse.thumbnailUrl.trim(),
+      title: raw.title.trim(),
+      description: raw.description.trim(),
+      categoryId: raw.categoryId ?? null,
+      instructorId: raw.instructorId,
+      level: raw.level,
+      durationWeeks: Number(raw.durationWeeks),
+      price: Number(raw.price),
+      thumbnailUrl: raw.thumbnailUrl.trim(),
+      status: raw.status,
     };
 
-    const request = this.editingCourseId() !== null
-      ? this.adminService.updateCourse(this.editingCourseId()!, payload)
-      : this.adminService.createCourse(payload);
+    const editingId = this.editingCourseId();
+    const request =
+      editingId !== null
+        ? this.adminService.updateCourse(editingId, payload)
+        : this.adminService.createCourse(payload);
+
     request.subscribe({
       next: () => {
-        this.savingCourse.set(false); this.closeCourseModal();
-        this.loadCourses(); this.loadDashboard();
-      },
-      error: err => {
-        console.error('Save course error:', err);
         this.savingCourse.set(false);
-        this.courseFormError.set(this.extractErrorMessage(err, 'Could not save course. Please try again.'));
+        this.closeCourseModal();
+        this.finishCourseAction(editingId !== null ? 'Course updated.' : 'Course created.');
+      },
+      error: (err) => {
+        this.savingCourse.set(false);
+        this.courseFormError.set(
+          this.extractErrorMessage(err, 'Could not save course. Please check inputs.'),
+        );
       },
     });
   }
 
-  archiveCourse(course: AdminCourse): void {
-    if (!window.confirm('Archive "' + course.title + '"?')) return;
-    this.busyCourseId.set(course.id);
-    this.adminService.archiveCourse(course.id).subscribe({
-      next: () => { this.busyCourseId.set(null); this.loadCourses(); this.loadDashboard(); },
-      error: err => { this.busyCourseId.set(null); window.alert(this.extractErrorMessage(err, 'Could not archive this course.')); },
+  confirmArchiveCourse(course: AdminCourse): void {
+    this.confirmationService.confirm({
+      header: 'Archive Course',
+      message: `Archive "${course.title}"? Students will no longer see it in the public catalog.`,
+      icon: 'pi pi-inbox',
+      acceptLabel: 'Archive',
+      rejectLabel: 'Cancel',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.busyCourseId.set(course.id);
+        this.adminService.archiveCourse(course.id).subscribe({
+          next: () => this.finishCourseAction(`Course "${course.title}" archived.`),
+          error: (err) => this.handleActionError(err, () => this.busyCourseId.set(null)),
+        });
+      },
     });
   }
 
   restoreCourse(course: AdminCourse): void {
     this.busyCourseId.set(course.id);
     this.adminService.restoreCourse(course.id).subscribe({
-      next: () => { this.busyCourseId.set(null); this.loadCourses(); this.loadDashboard(); },
-      error: err => { this.busyCourseId.set(null); window.alert(this.extractErrorMessage(err, 'Could not restore this course.')); },
+      next: () => this.finishCourseAction(`Course "${course.title}" restored to active.`),
+      error: (err) => this.handleActionError(err, () => this.busyCourseId.set(null)),
+    });
+  }
+
+  confirmDeleteCourse(course: AdminCourse): void {
+    this.confirmationService.confirm({
+      header: 'Delete Course',
+      message: `Permanently delete "${course.title}" and all associated lessons, enrollments, and submissions?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.busyCourseId.set(course.id);
+        this.adminService.deleteCourse(course.id).subscribe({
+          next: () => this.finishCourseAction(`Course "${course.title}" deleted.`),
+          error: (err) => this.handleActionError(err, () => this.busyCourseId.set(null)),
+        });
+      },
     });
   }
 
   loadEnrollments(): void {
-    this.enrollmentsLoading.set(true);
+    const courseId = this.assignForm.controls.courseId.value;
     this.enrollmentsError.set('');
-    if (this.selectedCourseId === null) {
+    if (!courseId) {
       this.enrollments.set([]);
       this.enrollmentsLoading.set(false);
       return;
     }
-    this.adminService.getEnrollments({ courseId: this.selectedCourseId }).subscribe({
-      next: response => { this.enrollments.set(response.enrollments); this.enrollmentsLoading.set(false); },
-      error: err => {
-        console.error('Admin enrollments error:', err);
-        this.enrollmentsError.set(this.extractErrorMessage(err, 'Enrollments API is unavailable.'));
+
+    this.enrollmentsLoading.set(true);
+    this.adminService.getEnrollments({ courseId }).subscribe({
+      next: (res) => {
+        this.enrollments.set(res.enrollments);
+        this.enrollmentsLoading.set(false);
+      },
+      error: (err) => {
+        this.enrollmentsError.set(
+          this.extractErrorMessage(err, 'Enrollments API is unavailable.'),
+        );
         this.enrollmentsLoading.set(false);
       },
     });
   }
 
   assignStudent(): void {
-    if (this.selectedCourseId === null) {
-      window.alert('Please select a course.');
+    if (this.assignForm.invalid) {
+      this.assignForm.markAllAsTouched();
       return;
     }
-    if (this.selectedStudentId === null) {
-      window.alert('Please select a student.');
-      return;
-    }
+    const { courseId, studentId } = this.assignForm.getRawValue();
+    if (!courseId || !studentId) return;
+
     this.assigning.set(true);
-    this.adminService.assignStudents({
-      courseId: this.selectedCourseId,
-      studentId: this.selectedStudentId,
-    }).subscribe({
+    this.adminService.assignStudents({ courseId, studentId }).subscribe({
       next: () => {
-        this.assigning.set(false); this.selectedStudentId = null;
-        this.loadEnrollments(); this.loadDashboard();
-        this.showToast('Student assigned successfully.');
-      },
-      error: err => {
         this.assigning.set(false);
-        window.alert(this.extractErrorMessage(err, 'Could not assign this student.'));
+        this.assignForm.controls.studentId.setValue(null);
+        this.assignForm.markAsUntouched();
+        this.loadEnrollments();
+        this.loadCourses();
+        this.loadDashboard();
+        this.notify('success', 'Student Assigned', 'Student now has access to the selected course.');
+      },
+      error: (err) => this.handleActionError(err, () => this.assigning.set(false)),
+    });
+  }
+
+  confirmRemoveStudent(enrollment: AdminEnrollment): void {
+    this.confirmationService.confirm({
+      header: 'Remove Enrollment',
+      message: `Remove "${enrollment.studentName}" from "${enrollment.courseTitle}"?`,
+      icon: 'pi pi-user-minus',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        const key = `${enrollment.courseId}-${enrollment.studentId}`;
+        this.removingEnrollmentKey.set(key);
+        this.adminService
+          .removeStudentFromCourse(enrollment.courseId, enrollment.studentId)
+          .subscribe({
+            next: () => {
+              this.removingEnrollmentKey.set('');
+              this.loadEnrollments();
+              this.loadCourses();
+              this.loadDashboard();
+              this.notify('success', 'Enrollment Removed', `${enrollment.studentName} removed from course.`);
+            },
+            error: (err) =>
+              this.handleActionError(err, () => this.removingEnrollmentKey.set('')),
+          });
       },
     });
   }
 
-  removeStudent(enrollment: AdminEnrollment): void {
-    if (!window.confirm('Remove ' + enrollment.studentName + ' from this course?')) return;
-    const key = enrollment.courseId + '-' + enrollment.studentId;
-    this.removingEnrollmentKey.set(key);
-    this.adminService.removeStudentFromCourse(enrollment.courseId, enrollment.studentId).subscribe({
-      next: () => {
-        this.removingEnrollmentKey.set('');
-        this.loadEnrollments(); this.loadDashboard();
-        this.showToast('Student removed from course.');
-      },
-      error: err => {
-        this.removingEnrollmentKey.set('');
-        window.alert(this.extractErrorMessage(err, 'Could not remove this enrollment.'));
-      },
+  private loadReferenceData(): void {
+    this.catalogService.getCategories().subscribe({
+      next: (res) => this.categories.set(res.categories),
+      error: () => undefined,
     });
+    this.refreshUserDropdowns();
+  }
+
+  private refreshUserDropdowns(): void {
+    this.adminService.getUsers({ role: 'student', status: 'active' }).subscribe({
+      next: (res) => this.activeStudents.set(res.users),
+      error: () => undefined,
+    });
+    this.adminService.getUsers({ role: 'instructor' }).subscribe({
+      next: (res) => this.instructorOptions.set(res.users),
+      error: () => undefined,
+    });
+  }
+
+  private loadAllCoursesForAssign(): void {
+    this.adminService.getCourses().subscribe({
+      next: (res) => {
+        this.allCourses.set(res.courses);
+        const current = this.assignForm.controls.courseId.value;
+        const stillExists = res.courses.some((c) => c.id === current);
+        if ((!current || !stillExists) && res.courses.length > 0) {
+          this.assignForm.controls.courseId.setValue(res.courses[0].id);
+        } else if (res.courses.length === 0) {
+          this.assignForm.controls.courseId.setValue(null);
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  private finishUserAction(detail: string): void {
+    this.busyUserId.set(null);
+    this.notify('success', 'Users Updated', detail);
+    this.refreshUserDropdowns();
+    this.loadUsers();
+    this.loadDashboard();
+  }
+
+  private finishCourseAction(detail: string): void {
+    this.busyCourseId.set(null);
+    this.notify('success', 'Courses Updated', detail);
+    this.loadAllCoursesForAssign();
+    this.loadCourses();
+    this.loadDashboard();
+  }
+
+  private handleActionError(err: unknown, cleanup: () => void): void {
+    cleanup();
+    this.notify(
+      'error',
+      'Action Failed',
+      this.extractErrorMessage(err, 'The requested action could not be completed.'),
+    );
+  }
+
+  private notify(severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail: string): void {
+    this.messageService.add({ severity, summary, detail, life: 3500 });
+  }
+
+  private extractErrorMessage(err: unknown, fallback: string): string {
+    const httpErr = err as { error?: { error?: { message?: string }; message?: string } };
+    return httpErr?.error?.error?.message || httpErr?.error?.message || fallback;
   }
 }

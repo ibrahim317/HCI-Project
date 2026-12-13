@@ -68,7 +68,7 @@ import { CourseCardComponent } from '../../shared/components/course-card/course-
 
           @if (hasActiveFilters()) {
             <div class="active-bar">
-              <span>Showing {{ visibleCourses().length }} matching course(s)</span>
+              <span>Showing {{ totalCount() }} matching course(s)</span>
               <button type="button" class="clear-link" (click)="resetFilters()">Clear All Filters</button>
             </div>
           }
@@ -167,7 +167,7 @@ import { CourseCardComponent } from '../../shared/components/course-card/course-
                   type="radio"
                   name="price"
                   [checked]="selectedPrice() === opt.value"
-                  (change)="selectedPrice.set(opt.value)"
+                  (change)="selectPrice(opt.value)"
                 />
                 <span>{{ opt.label }}</span>
               </label>
@@ -197,7 +197,7 @@ import { CourseCardComponent } from '../../shared/components/course-card/course-
                   type="radio"
                   name="rating"
                   [checked]="minRating() === r.value"
-                  (change)="minRating.set(r.value)"
+                  (change)="selectRating(r.value)"
                 />
                 <span class="star-label">
                   @if (r.value > 0) {
@@ -497,6 +497,7 @@ export class CourseListingPage implements OnInit {
   readonly sort = signal<'newest' | 'popular' | 'rating' | 'price_asc' | 'price_desc'>('newest');
   readonly page = signal(1);
   readonly totalPages = signal(1);
+  readonly totalCount = signal(0);
 
   readonly priceOptions: Array<{ label: string; value: 'all' | 'free' | 'paid' }> = [
     { label: 'All', value: 'all' },
@@ -517,16 +518,7 @@ export class CourseListingPage implements OnInit {
     { value: 3 },
   ];
 
-  readonly visibleCourses = computed(() => {
-    const priceFilter = this.selectedPrice();
-    const ratingFloor = this.minRating();
-    return this.rawCourses().filter((c) => {
-      if (priceFilter === 'free' && c.price > 0) return false;
-      if (priceFilter === 'paid' && c.price <= 0) return false;
-      if (ratingFloor > 0 && c.averageRating < ratingFloor) return false;
-      return true;
-    });
-  });
+  readonly visibleCourses = computed(() => this.rawCourses());
 
   readonly totalCategoryCourses = computed(() =>
     this.categories().reduce((sum, cat) => sum + cat.courseCount, 0),
@@ -555,10 +547,16 @@ export class CourseListingPage implements OnInit {
       const cat = params.get('category') ?? '';
       const search = params.get('search') ?? '';
       const level = params.get('level') ?? 'all';
+      const priceParam = params.get('price');
+      const price: 'all' | 'free' | 'paid' =
+        priceParam === 'free' || priceParam === 'paid' ? priceParam : 'all';
+      const ratingNum = Math.max(0, Number(params.get('minRating') ?? '0') || 0);
       const pageNum = Math.max(1, Number(params.get('page') ?? '1') || 1);
 
       this.selectedCategory.set(cat);
       this.selectedLevel.set(level);
+      this.selectedPrice.set(price);
+      this.minRating.set(ratingNum);
       this.page.set(pageNum);
       if (this.searchControl.value !== search) {
         this.searchControl.setValue(search, { emitEvent: false });
@@ -589,6 +587,22 @@ export class CourseListingPage implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { level: level === 'all' ? null : level, page: 1 },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  selectPrice(price: 'all' | 'free' | 'paid'): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { price: price === 'all' ? null : price, page: 1 },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  selectRating(minRating: number): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { minRating: minRating > 0 ? minRating : null, page: 1 },
       queryParamsHandling: 'merge',
     });
   }
@@ -624,6 +638,8 @@ export class CourseListingPage implements OnInit {
         search: this.searchControl.value.trim(),
         category: this.selectedCategory(),
         level: this.selectedLevel(),
+        price: this.selectedPrice(),
+        minRating: this.minRating(),
         sort: this.sort(),
         page: this.page(),
         limit: 8,
@@ -632,6 +648,7 @@ export class CourseListingPage implements OnInit {
         next: (res) => {
           this.rawCourses.set(res.items);
           this.totalPages.set(res.pagination.totalPages);
+          this.totalCount.set(res.pagination.total);
           this.loading.set(false);
         },
         error: () => {

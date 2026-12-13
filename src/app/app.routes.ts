@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -39,6 +40,8 @@ export const routes: Routes = [
   },
   {
     path: 'students',
+    title: 'EduPress — Student Dashboard',
+    canActivate: [roleGuard('student', 'admin')],
     loadComponent: () =>
       import('./spaces/students/students.page').then(
         ({ StudentsPage }) => StudentsPage,
@@ -47,6 +50,7 @@ export const routes: Routes = [
   {
     path: 'students/courses/:courseId',
     title: 'EduPress — Course Learning',
+    canActivate: [roleGuard('student', 'admin')],
     loadComponent: () =>
       import('./spaces/students/course-learning.page').then(
         ({ CourseLearningPage }) => CourseLearningPage,
@@ -55,6 +59,7 @@ export const routes: Routes = [
   {
     path: 'students/work',
     title: 'EduPress — Assignment & Assessment',
+    canActivate: [roleGuard('student', 'admin')],
     loadComponent: () =>
       import('./spaces/students/assignment-assessment.page').then(
         ({ AssignmentAssessmentPage }) => AssignmentAssessmentPage,
@@ -62,6 +67,19 @@ export const routes: Routes = [
   },
   {
     path: 'instructors',
+    title: 'EduPress — Instructor Dashboard',
+    canActivate: [roleGuard('instructor', 'admin')],
+    data: { initialTab: 'overview' },
+    loadComponent: () =>
+      import('./spaces/instructors/instructors.page').then(
+        ({ InstructorsPage }) => InstructorsPage,
+      ),
+  },
+  {
+    path: 'instructors/grading',
+    title: 'EduPress — Grading & Student Progress',
+    canActivate: [roleGuard('instructor', 'admin')],
+    data: { initialTab: 'grading' },
     loadComponent: () =>
       import('./spaces/instructors/instructors.page').then(
         ({ InstructorsPage }) => InstructorsPage,
@@ -69,6 +87,8 @@ export const routes: Routes = [
   },
   {
     path: 'admins',
+    title: 'EduPress — Admin Dashboard',
+    canActivate: [roleGuard('admin')],
     loadComponent: () =>
       import('./spaces/admins/admins.page').then(({ AdminsPage }) => AdminsPage),
   },

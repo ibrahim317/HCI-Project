@@ -50,6 +50,13 @@ export class InstructorService {
     );
   }
 
+  deleteCourse(courseId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/courses/${courseId}`,
+      { headers: this.authHeaders() },
+    );
+  }
+
   createModule(
     courseId: number,
     payload: { title: string; description: string },
@@ -57,6 +64,13 @@ export class InstructorService {
     return this.http.post<{ module: { id: number; courseId: number; title: string; description: string; position: number } }>(
       `/api/instructors/courses/${courseId}/modules`,
       payload,
+      { headers: this.authHeaders() },
+    );
+  }
+
+  deleteModule(moduleId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/modules/${moduleId}`,
       { headers: this.authHeaders() },
     );
   }
@@ -79,6 +93,33 @@ export class InstructorService {
     return this.http.put<{ lesson: InstructorCourseLesson }>(
       `/api/instructors/lessons/${lessonId}`,
       payload,
+      { headers: this.authHeaders() },
+    );
+  }
+
+  deleteLesson(lessonId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/lessons/${lessonId}`,
+      { headers: this.authHeaders() },
+    );
+  }
+
+  uploadLessonAttachment(
+    lessonId: number,
+    file: File,
+  ): Observable<{ attachment: { id: number; lessonId: number; fileName: string; fileUrl: string } }> {
+    const formData = new FormData();
+    formData.set('file', file);
+    return this.http.post<{ attachment: { id: number; lessonId: number; fileName: string; fileUrl: string } }>(
+      `/api/instructors/lessons/${lessonId}/attachments`,
+      formData,
+      { headers: this.authHeaders() },
+    );
+  }
+
+  deleteAttachment(attachmentId: number): Observable<{ message: string; deletedId: number }> {
+    return this.http.delete<{ message: string; deletedId: number }>(
+      `/api/instructors/attachments/${attachmentId}`,
       { headers: this.authHeaders() },
     );
   }

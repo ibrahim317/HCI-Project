@@ -32,6 +32,8 @@ export class CatalogService {
     if (query.search) params = params.set('search', query.search);
     if (query.category) params = params.set('category', query.category);
     if (query.level && query.level !== 'all') params = params.set('level', query.level);
+    if (query.price && query.price !== 'all') params = params.set('price', query.price);
+    if (query.minRating && query.minRating > 0) params = params.set('minRating', String(query.minRating));
     if (query.instructorId) params = params.set('instructorId', String(query.instructorId));
     if (query.sort) params = params.set('sort', query.sort);
     if (query.page) params = params.set('page', String(query.page));

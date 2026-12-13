@@ -194,6 +194,8 @@ export const COLLECTION_DEFINITIONS: Record<
             { name: 'search', in: 'query', schema: { type: 'string' } },
             { name: 'category', in: 'query', schema: { type: 'string' } },
             { name: 'level', in: 'query', schema: { type: 'string', enum: ['beginner', 'intermediate', 'advanced', 'all'] } },
+            { name: 'price', in: 'query', schema: { type: 'string', enum: ['all', 'free', 'paid'] } },
+            { name: 'minRating', in: 'query', schema: { type: 'number', minimum: 0, maximum: 5 } },
             { name: 'instructorId', in: 'query', schema: { type: 'integer' } },
             { name: 'sort', in: 'query', schema: { type: 'string', enum: ['newest', 'popular', 'rating', 'price_asc', 'price_desc'] } },
             { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },

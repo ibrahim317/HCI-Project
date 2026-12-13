@@ -83,6 +83,8 @@ export interface CourseQueryParams {
   search?: string;
   category?: string;
   level?: string;
+  price?: 'all' | 'free' | 'paid';
+  minRating?: number;
   instructorId?: number;
   sort?: 'newest' | 'popular' | 'rating' | 'price_asc' | 'price_desc';
   page?: number;

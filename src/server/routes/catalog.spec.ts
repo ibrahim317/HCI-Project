@@ -63,6 +63,20 @@ describe('Public Catalog, Reviews & Discussions API routes', () => {
     const searched = await searchRes.json();
     expect(searched.items.length).toBe(1);
     expect(searched.items[0].title).toContain('LearnPress');
+
+    const freeRes = await fetch(`${baseUrl}/api/courses?price=free`);
+    expect(freeRes.status).toBe(200);
+    const freeBody = await freeRes.json();
+    expect(freeBody.items.every((c: { price: number }) => c.price <= 0)).toBe(true);
+
+    const paidRes = await fetch(`${baseUrl}/api/courses?price=paid&minRating=4`);
+    expect(paidRes.status).toBe(200);
+    const paidBody = await paidRes.json();
+    expect(
+      paidBody.items.every(
+        (c: { price: number; averageRating: number }) => c.price > 0 && c.averageRating >= 4,
+      ),
+    ).toBe(true);
   });
 
   it('returns course details with curriculum and enrollment state', async () => {
