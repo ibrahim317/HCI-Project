@@ -288,7 +288,7 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                         </div>
                         <span class="row-meta">
                           {{ course.instructorName || ('Instructor #' + course.instructorId) }}
-                          &bull; {{ course.studentCount ?? 0 }} Students
+                          &bull; {{ course.studentCount ?? 0 }} {{ (course.studentCount ?? 0) === 1 ? 'Student' : 'Students' }}
                           @if (course.categoryName) {
                             &bull; {{ course.categoryName }}
                           }

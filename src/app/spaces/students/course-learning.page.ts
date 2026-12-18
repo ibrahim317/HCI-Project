@@ -78,8 +78,13 @@ type LearningTab = 'overview' | 'materials' | 'work' | 'qa';
                     </span>
                   </div>
 
-                  @if (lesson.materialType === 'video' && isDirectVideo(lesson.mediaUrl)) {
-                    <video class="video-element" controls [src]="lesson.mediaUrl"></video>
+                  @if (lesson.materialType === 'video' && isDirectVideo(lesson.mediaUrl) && !videoError()) {
+                    <video
+                      class="video-element"
+                      controls
+                      [src]="lesson.mediaUrl"
+                      (error)="videoError.set(true)"
+                    ></video>
                   } @else {
                     <div class="stage-placeholder">
                       <div class="stage-icon">
@@ -1182,6 +1187,7 @@ export class CourseLearningPage implements OnInit {
   readonly activeTab = signal<LearningTab>('overview');
   readonly openModuleIds = signal<number[]>([]);
   readonly toggleLoading = signal(false);
+  readonly videoError = signal(false);
 
   readonly discussions = signal<CourseDiscussion[]>([]);
   readonly discussionLoading = signal(false);
@@ -1238,6 +1244,7 @@ export class CourseLearningPage implements OnInit {
   }
 
   selectLesson(lesson: LearningLesson): void {
+    this.videoError.set(false);
     this.activeLessonId.set(lesson.id);
     this.loadLessonDiscussions(this.courseId(), lesson.id);
   }

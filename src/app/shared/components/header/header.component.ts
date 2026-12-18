@@ -32,7 +32,7 @@ import { AuthService } from '../../../core/services/auth.service';
 
         <div class="header-actions">
           @if (searchOpen()) {
-            <form class="quick-search" (ngSubmit)="submitSearch()">
+            <form class="quick-search" (submit)="submitSearch($event)">
               <input
                 type="search"
                 [formControl]="searchControl"
@@ -234,7 +234,8 @@ export class HeaderComponent {
     }
   }
 
-  submitSearch(): void {
+  submitSearch(event?: Event): void {
+    event?.preventDefault();
     const q = this.searchControl.value.trim();
     this.searchOpen.set(false);
     void this.router.navigate(['/courses'], {

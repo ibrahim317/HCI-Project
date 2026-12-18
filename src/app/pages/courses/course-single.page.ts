@@ -79,7 +79,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
               </span>
               <span>
                 <i class="pi pi-users" aria-hidden="true"></i>
-                {{ data.course.studentCount }} Students
+                {{ data.course.studentCount }} {{ data.course.studentCount === 1 ? 'Student' : 'Students' }}
               </span>
               <span class="cap">
                 <i class="pi pi-chart-bar" aria-hidden="true"></i>
@@ -292,7 +292,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                         <div class="instructor-stats">
                           <span>
                             <i class="pi pi-users" aria-hidden="true"></i>
-                            {{ data.course.studentCount }} Students
+                            {{ data.course.studentCount }} {{ data.course.studentCount === 1 ? 'Student' : 'Students' }}
                           </span>
                           <span>
                             <i class="pi pi-book" aria-hidden="true"></i>

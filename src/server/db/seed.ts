@@ -256,7 +256,7 @@ export function seedDatabase(database: Database.Database): void {
       title: '1.1 Introduction to LMS Architecture',
       material_type: 'video',
       content: 'Overview of student, instructor, and admin workflows.',
-      media_url: 'https://cdn.edupress.example/videos/lms-1-1.mp4',
+      media_url: '',
       duration_minutes: 12,
       position: 1,
       is_preview: 1
@@ -268,7 +268,7 @@ export function seedDatabase(database: Database.Database): void {
       title: '2.1 Video & Audio Lectures',
       material_type: 'video',
       content: 'Structuring multimedia lectures for high retention.',
-      media_url: 'https://cdn.edupress.example/videos/lms-2-1.mp4',
+      media_url: '',
       duration_minutes: 14,
       position: 2,
       is_preview: 0
@@ -280,7 +280,7 @@ export function seedDatabase(database: Database.Database): void {
       title: '2.2 Setting Up Course Curriculum & Multimedia',
       material_type: 'video',
       content: 'Organize modules into sequential video lectures, downloadable readings, and graded checkpoints.',
-      media_url: 'https://cdn.edupress.example/videos/lms-2-2.mp4',
+      media_url: '',
       duration_minutes: 19,
       position: 3,
       is_preview: 0
@@ -325,12 +325,12 @@ export function seedDatabase(database: Database.Database): void {
       title: '1.1 Nielsen 10 Usability Heuristics',
       material_type: 'video',
       content: 'Applying heuristic evaluation to e-learning interfaces.',
-      media_url: 'https://cdn.edupress.example/videos/hci-1-1.mp4',
+      media_url: '',
       duration_minutes: 18,
       position: 1,
       is_preview: 1
     }).lastInsertRowid);
-    insertLesson.run({
+    const hciL2 = Number(insertLesson.run({
       course_id: hciCourseId,
       module_id: hciMod1,
       title: '1.2 Wireframing & Component Systems',
@@ -340,7 +340,7 @@ export function seedDatabase(database: Database.Database): void {
       duration_minutes: 15,
       position: 2,
       is_preview: 0
-    });
+    }).lastInsertRowid);
 
     const angMod1 = Number(insertModule.run({
       course_id: angularCourseId,
@@ -354,7 +354,7 @@ export function seedDatabase(database: Database.Database): void {
       title: '1.1 Reactive Forms & Validators',
       material_type: 'video',
       content: 'Implementing validated reactive forms in Angular.',
-      media_url: 'https://cdn.edupress.example/videos/ang-1-1.mp4',
+      media_url: '',
       duration_minutes: 22,
       position: 1,
       is_preview: 1
@@ -415,6 +415,8 @@ export function seedDatabase(database: Database.Database): void {
     insertLP.run(sarahId, hciL1);
     insertLP.run(sarahId, angL1);
     insertLP.run(omarId, hciL1);
+    insertLP.run(lailaId, hciL1);
+    insertLP.run(lailaId, hciL2);
 
     // Assignments & Submissions
     const insertAssignment = database.prepare(`

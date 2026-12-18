@@ -679,7 +679,7 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
                   />
                 </div>
                 <p>
-                  {{ course.studentCount }} Students <span>&middot;</span>
+                  {{ course.studentCount }} {{ course.studentCount === 1 ? 'Student' : 'Students' }} <span>&middot;</span>
                   Avg. Completion: {{ course.averageProgress }}%
                   <span>&middot;</span> {{ course.status }}
                 </p>

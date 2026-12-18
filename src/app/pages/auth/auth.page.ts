@@ -542,7 +542,8 @@ export class AuthPage implements OnInit {
           detail: rememberMe ? 'Session saved on this device.' : 'Signed in for this browser session.',
           life: 3000,
         });
-        const target = this.returnUrl ?? this.auth.getDashboardRoute(res.user.role);
+        const fallback = this.auth.getDashboardRoute(res.user.role);
+        const target = this.returnUrl && this.returnUrl !== '/auth' ? this.returnUrl : fallback;
         void this.router.navigateByUrl(target);
       },
       error: (err: { error?: ApiErrorResponse }) => {

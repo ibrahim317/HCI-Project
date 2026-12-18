@@ -33,7 +33,7 @@ import { CatalogService } from '../../../core/services/catalog.service';
             </span>
             <span class="meta-item">
               <i class="pi pi-users" aria-hidden="true"></i>
-              {{ course.studentCount }} Students
+              {{ course.studentCount }} {{ course.studentCount === 1 ? 'Student' : 'Students' }}
             </span>
             @if (mode === 'list') {
               <span class="meta-item">
