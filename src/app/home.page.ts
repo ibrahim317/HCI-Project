@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Category, HomePayload } from './core/models/lms.models';
+import { AuthService } from './core/services/auth.service';
 import { CatalogService } from './core/services/catalog.service';
 import { CourseCardComponent } from './shared/components/course-card/course-card.component';
 
@@ -17,7 +18,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
         aria-hidden="true"
         class="hero-watermark"
       />
-      <div class="edupress-container hero-inner">
+      <div class="learnsphere-container hero-inner">
         <div class="hero-content">
           <h1>Build Skills With<br />Online Course</h1>
           <p>
@@ -26,7 +27,13 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
           </p>
           <div class="hero-cta-row">
             <a routerLink="/courses" class="btn-primary">Explore Courses</a>
-            <a routerLink="/auth" class="btn-outline">Login / Register</a>
+            @if (auth.user(); as currentUser) {
+              <a [routerLink]="auth.getDashboardRoute(currentUser.role)" class="btn-outline">
+                Go to Dashboard
+              </a>
+            } @else {
+              <a routerLink="/login" class="btn-outline">Login</a>
+            }
           </div>
         </div>
 
@@ -42,7 +49,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Top Categories -->
     <section class="page-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         <div class="section-header">
           <div>
             <h2>Top Categories</h2>
@@ -79,7 +86,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Featured Courses -->
     <section class="page-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         <div class="section-header">
           <div>
             <h2>Featured Courses</h2>
@@ -102,7 +109,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Platform Stats Strip -->
     <section class="page-section">
-      <div class="edupress-container stats-grid">
+      <div class="learnsphere-container stats-grid">
         <div class="stat-box">
           <strong>{{ data()?.stats?.totalStudents ?? 0 }}+</strong>
           <span>Active Students</span>
@@ -124,17 +131,17 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Grow Your Skill Section -->
     <section class="page-section">
-      <div class="edupress-container grow-grid">
+      <div class="learnsphere-container grow-grid">
         <div class="grow-media">
           <img
             src="/assets/grow-skill.svg"
-            alt="Students collaborating on EduPress LMS"
+            alt="Students collaborating on LearnSphere LMS"
             width="644"
             height="469"
           />
         </div>
         <div class="grow-content">
-          <h2>Grow Your Skill<br />With EduPress LMS</h2>
+          <h2>Grow Your Skill<br />With LearnSphere LMS</h2>
           <p>
             Built for Students, Instructors, and Administrators with dedicated tools for course
             delivery, assessments, and progress tracking.
@@ -152,7 +159,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Student Feedbacks -->
     <section class="page-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         <div class="section-header center-header">
           <div>
             <h2>Student Feedbacks</h2>
@@ -186,22 +193,28 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 
     <!-- Academy CTA Banner -->
     <section class="page-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         <div class="cta-banner">
           <div class="cta-left">
             <span class="cta-badge"><i class="pi pi-graduation-cap"></i></span>
             <div>
-              <h3>Let&rsquo;s Start With EduPress LMS</h3>
+              <h3>Let&rsquo;s Start With LearnSphere LMS</h3>
               <p>Join as a student to learn or register as an instructor to teach.</p>
             </div>
           </div>
           <div class="cta-actions">
-            <a routerLink="/auth" [queryParams]="{ role: 'student' }" class="btn-outline-primary">
-              I&rsquo;m A Student
-            </a>
-            <a routerLink="/auth" [queryParams]="{ role: 'instructor' }" class="btn-primary">
-              Become An Instructor
-            </a>
+            @if (auth.user(); as currentUser) {
+              <a [routerLink]="auth.getDashboardRoute(currentUser.role)" class="btn-primary">
+                Go to Dashboard
+              </a>
+            } @else {
+              <a routerLink="/register" [queryParams]="{ role: 'student' }" class="btn-outline-primary">
+                I&rsquo;m A Student
+              </a>
+              <a routerLink="/register" [queryParams]="{ role: 'instructor' }" class="btn-primary">
+                Become An Instructor
+              </a>
+            }
           </div>
         </div>
       </div>
@@ -563,6 +576,7 @@ import { CourseCardComponent } from './shared/components/course-card/course-card
 })
 export class HomePage implements OnInit {
   private readonly catalog = inject(CatalogService);
+  readonly auth = inject(AuthService);
 
   readonly data = signal<HomePayload | null>(null);
   readonly loading = signal(true);

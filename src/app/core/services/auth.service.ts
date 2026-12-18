@@ -10,8 +10,8 @@ import type {
   UserRole,
 } from '../models/lms.models';
 
-const TOKEN_KEY = 'edupress_token';
-const USER_KEY = 'edupress_user';
+const TOKEN_KEY = 'learnsphere_token';
+const USER_KEY = 'learnsphere_user';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

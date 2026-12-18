@@ -12,7 +12,7 @@ if (process.env['AUTO_SEED'] !== 'false') {
 
 const app = createApp(database);
 const server = app.listen(port, () => {
-  console.log(`EduPress LMS API listening on http://localhost:${port}`);
+  console.log(`LearnSphere LMS API listening on http://localhost:${port}`);
   console.log(`Swagger UI available at http://localhost:${port}/api/docs`);
 });
 

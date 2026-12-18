@@ -12,7 +12,7 @@ export interface BreadcrumbItem {
   imports: [RouterLink],
   template: `
     <div class="breadcrumb-bar">
-      <nav class="edupress-container breadcrumb-inner" aria-label="Breadcrumb">
+      <nav class="learnsphere-container breadcrumb-inner" aria-label="Breadcrumb">
         @for (item of items; track item.label; let isLast = $last) {
           @if (item.link && !isLast) {
             <a [routerLink]="item.link" class="bc-link">{{ item.label }}</a>

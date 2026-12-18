@@ -11,7 +11,7 @@ export interface JwtPayload {
   exp: number;
 }
 
-const DEFAULT_SECRET = 'edupress-dev-secret-change-in-production';
+const DEFAULT_SECRET = 'learnsphere-dev-secret-change-in-production';
 
 function getSecret(): string {
   return process.env['JWT_SECRET'] ?? DEFAULT_SECRET;

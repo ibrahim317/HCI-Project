@@ -10,6 +10,7 @@ const courseCreateSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(4000).default(''),
   categoryId: z.number().int().positive().nullable().optional(),
+  instructorId: z.number().int().positive().optional(),
   level: z.enum(['beginner', 'intermediate', 'advanced', 'all']).default('all'),
   durationWeeks: z.number().int().min(1).max(104).default(4),
   price: z.number().min(0).max(10000).default(0),
@@ -207,7 +208,8 @@ export function createInstructorsRouter(db: Database.Database): Router {
       slug,
       description: parsed.description,
       category_id: parsed.categoryId ?? null,
-      instructor_id: req.user!.id,
+      instructor_id:
+        req.user!.role === 'admin' && parsed.instructorId ? parsed.instructorId : req.user!.id,
       level: parsed.level,
       duration_weeks: parsed.durationWeeks,
       price: parsed.price,
@@ -315,13 +317,16 @@ export function createInstructorsRouter(db: Database.Database): Router {
 
     db.prepare(`
       UPDATE courses SET
-        title = ?, description = ?, category_id = ?, level = ?, duration_weeks = ?,
+        title = ?, description = ?, category_id = ?, instructor_id = ?, level = ?, duration_weeks = ?,
         price = ?, thumbnail_url = ?, status = ?, published = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
       parsed.title ?? current['title'],
       parsed.description ?? current['description'],
       parsed.categoryId !== undefined ? parsed.categoryId : current['category_id'],
+      req.user!.role === 'admin' && parsed.instructorId
+        ? parsed.instructorId
+        : current['instructor_id'],
       parsed.level ?? current['level'],
       parsed.durationWeeks ?? current['duration_weeks'],
       parsed.price ?? current['price'],
@@ -754,8 +759,8 @@ export function createInstructorsRouter(db: Database.Database): Router {
     res.json({ message: 'Assessment deleted.', deletedId: assessmentId });
   });
 
-  // Submissions & Grading
-  router.get('/submissions', (req, res) => {
+  // Submissions & Grading (Instructors only)
+  router.get('/submissions', requireRole('instructor'), (req, res) => {
     const courseIdRaw = typeof req.query['courseId'] === 'string' ? req.query['courseId'].trim() : '';
     const statusFilter = typeof req.query['status'] === 'string' ? req.query['status'].trim() : 'all';
     const typeFilter = typeof req.query['type'] === 'string' ? req.query['type'].trim() : 'all';
@@ -828,7 +833,7 @@ export function createInstructorsRouter(db: Database.Database): Router {
     res.json({ submissions: filtered });
   });
 
-  router.patch('/submissions/assignments/:submissionId/grade', (req, res) => {
+  router.patch('/submissions/assignments/:submissionId/grade', requireRole('instructor'), (req, res) => {
     const submissionId = parseId(req.params['submissionId'], 'submissionId');
     const parsed = gradeSchema.parse(req.body);
 
@@ -861,7 +866,7 @@ export function createInstructorsRouter(db: Database.Database): Router {
     res.json({ submission: updated });
   });
 
-  router.patch('/submissions/assessments/:attemptId/grade', (req, res) => {
+  router.patch('/submissions/assessments/:attemptId/grade', requireRole('instructor'), (req, res) => {
     const attemptId = parseId(req.params['attemptId'], 'attemptId');
     const parsed = gradeSchema.parse(req.body);
 

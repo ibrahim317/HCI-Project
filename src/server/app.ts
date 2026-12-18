@@ -20,7 +20,7 @@ export function createApp(db: Database.Database): Express {
   app.use('/uploads', express.static(getUploadDir()));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'edupress-lms-api', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', service: 'learnsphere-lms-api', timestamp: new Date().toISOString() });
   });
 
   app.get('/api/openapi.json', (_req, res) => {
@@ -46,7 +46,7 @@ export function createApp(db: Database.Database): Express {
     swaggerUi.serve,
     swaggerUi.setup(undefined, {
       explorer: true,
-      customSiteTitle: 'EduPress LMS API Docs',
+      customSiteTitle: 'LearnSphere LMS API Docs',
       swaggerOptions: {
         urls: [
           { url: '/api/openapi.json', name: 'All APIs (Master)' },

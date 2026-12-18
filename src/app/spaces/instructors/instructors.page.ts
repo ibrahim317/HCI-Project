@@ -46,12 +46,12 @@ type InstructorTab = 'overview' | 'grading' | 'progress';
     <app-breadcrumb [items]="breadcrumbItems()" />
 
     <section class="instructor-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         @if (!auth.isAuthenticated()) {
           <div class="state-card card-surface">
             <h1>Sign in to access your Instructor Dashboard</h1>
             <p>Manage your courses, grade student work, and follow learner progress.</p>
-            <a routerLink="/auth" class="btn-primary">Login / Register</a>
+            <a routerLink="/login" class="btn-primary">Login</a>
           </div>
         } @else if (auth.user()?.role !== 'instructor' && auth.user()?.role !== 'admin') {
           <div class="state-card card-surface">
@@ -167,6 +167,15 @@ type InstructorTab = 'overview' | 'grading' | 'progress';
                   </label>
 
                   <label class="grading-select">
+                    <span>Type</span>
+                    <select formControlName="type">
+                      <option value="assignment">Assignments (Uploads)</option>
+                      <option value="assessment">Quizzes (Manual Review)</option>
+                      <option value="all">All Types</option>
+                    </select>
+                  </label>
+
+                  <label class="grading-select">
                     <span>Filter</span>
                     <select formControlName="status">
                       <option value="pending">Pending Grading ({{ pendingCount() }})</option>
@@ -247,7 +256,13 @@ type InstructorTab = 'overview' | 'grading' | 'progress';
                         </div>
 
                         @if (submission.fileUrl) {
-                          <a class="submission-download" [href]="submission.fileUrl" target="_blank" rel="noopener noreferrer">
+                          <a
+                            class="submission-download"
+                            [href]="submission.fileUrl"
+                            [attr.download]="submission.fileName || 'submission'"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             <span><i class="pi pi-paperclip" aria-hidden="true"></i> {{ submission.fileName || 'Submitted file' }}</span>
                             <span>Download <i class="pi pi-download" aria-hidden="true"></i></span>
                           </a>
@@ -582,6 +597,7 @@ export class InstructorsPage implements OnInit {
 
   readonly gradingFilterForm = this.fb.nonNullable.group({
     courseId: ['all'],
+    type: ['assignment' as 'assignment' | 'assessment' | 'all'],
     status: ['pending' as 'all' | 'pending' | 'graded'],
     search: [''],
   });
@@ -714,10 +730,11 @@ export class InstructorsPage implements OnInit {
   loadSubmissions(): void {
     this.submissionsLoading.set(true);
     this.submissionError.set('');
-    const { courseId, status, search } = this.gradingFilterForm.getRawValue();
+    const { courseId, type, status, search } = this.gradingFilterForm.getRawValue();
     this.instructorService
       .getSubmissions({
         courseId: courseId === 'all' ? undefined : Number(courseId),
+        type,
         status,
         search: search.trim() || undefined,
       })

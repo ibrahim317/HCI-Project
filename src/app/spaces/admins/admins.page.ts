@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -9,6 +9,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
+import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import type { Category, User, UserRole, UserStatus } from '../../core/models/lms.models';
@@ -33,18 +34,19 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
     RouterLink,
     BreadcrumbComponent,
     Dialog,
+    Select,
     Tag,
   ],
   template: `
     <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Admin Dashboard' }]" />
 
     <section class="admin-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         @if (!auth.isAuthenticated()) {
           <div class="gate-card card-surface">
             <h1>Sign in to access System Administration</h1>
             <p>Manage user approvals, courses, and student course enrollments.</p>
-            <a routerLink="/auth" class="btn-primary">Login / Register</a>
+            <a routerLink="/login" class="btn-primary">Login</a>
           </div>
         } @else if (auth.user()?.role !== 'admin') {
           <div class="gate-card card-surface">
@@ -242,9 +244,9 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                   <h2>Course Management</h2>
                   <p>Add, edit, archive, or restore platform courses.</p>
                 </div>
-                <button type="button" class="btn-primary compact-btn" (click)="openCreateCourse()">
+                <a routerLink="/admins/courses/new" class="btn-primary compact-btn">
                   <i class="pi pi-plus" aria-hidden="true"></i> Add Course
-                </button>
+                </a>
               </div>
 
               <form [formGroup]="courseFilterForm" class="toolbar-row compact" aria-label="Filter courses">
@@ -296,14 +298,12 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                       </div>
 
                       <div class="row-actions">
-                        <button
-                          type="button"
+                        <a
+                          [routerLink]="['/admins/courses', course.id, 'edit']"
                           class="pill-btn warn"
-                          [disabled]="busyCourseId() === course.id"
-                          (click)="openEditCourse(course)"
                         >
                           Edit
-                        </button>
+                        </a>
                         @if (course.status === 'archived') {
                           <button
                             type="button"
@@ -350,25 +350,35 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
               <form [formGroup]="assignForm" (ngSubmit)="assignStudent()" class="assign-form" novalidate>
                 <div class="assign-selects">
                   <div class="field-group">
-                    <label for="assign-course">Course</label>
-                    <select id="assign-course" formControlName="courseId">
-                      <option [ngValue]="null">Select a course...</option>
-                      @for (course of allCourses(); track course.id) {
-                        <option [ngValue]="course.id">
-                          {{ course.title }} ({{ course.status === 'published' ? 'Active' : (course.status | titlecase) }})
-                        </option>
-                      }
-                    </select>
+                    <label for="assign-course">Course (Active Only)</label>
+                    <p-select
+                      inputId="assign-course"
+                      formControlName="courseId"
+                      [options]="assignableCourseOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterBy="label"
+                      filterPlaceholder="Search active courses..."
+                      placeholder="Select a course..."
+                      appendTo="body"
+                    />
                   </div>
 
                   <div class="field-group">
                     <label for="assign-student">Active Student</label>
-                    <select id="assign-student" formControlName="studentId">
-                      <option [ngValue]="null">Select a student...</option>
-                      @for (student of activeStudents(); track student.id) {
-                        <option [ngValue]="student.id">{{ student.name }} ({{ student.email }})</option>
-                      }
-                    </select>
+                    <p-select
+                      inputId="assign-student"
+                      formControlName="studentId"
+                      [options]="activeStudentOptions()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [filter]="true"
+                      filterBy="label"
+                      filterPlaceholder="Search students..."
+                      placeholder="Select a student..."
+                      appendTo="body"
+                    />
                   </div>
                 </div>
 
@@ -424,6 +434,7 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
             (visibleChange)="showCreateUser.set($event)"
             [modal]="true"
             [draggable]="false"
+            appendTo="body"
             [style]="{ width: '540px' }"
           >
             <form [formGroup]="createUserForm" (ngSubmit)="createUser()" class="modal-form" novalidate>
@@ -466,7 +477,7 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
                     id="new-user-email"
                     type="email"
                     formControlName="email"
-                    placeholder="tarek.zaki@edupress.edu"
+                    placeholder="tarek.zaki@learnsphere.edu"
                     [class.is-invalid]="isInvalid(createUserForm.controls.email)"
                   />
                   @if (isInvalid(createUserForm.controls.email)) {
@@ -530,6 +541,7 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
             (visibleChange)="showCourseModal.set($event)"
             [modal]="true"
             [draggable]="false"
+            appendTo="body"
             [style]="{ width: '600px' }"
           >
             <form [formGroup]="courseForm" (ngSubmit)="saveCourse()" class="modal-form" novalidate>
@@ -1152,6 +1164,15 @@ export class AdminsPage implements OnInit {
 
   readonly courses = signal<AdminCourse[]>([]);
   readonly allCourses = signal<AdminCourse[]>([]);
+  readonly assignableCourses = computed(() =>
+    this.allCourses().filter((c) => c.status === 'published'),
+  );
+  readonly assignableCourseOptions = computed(() =>
+    this.assignableCourses().map((c) => ({ label: c.title, value: c.id })),
+  );
+  readonly activeStudentOptions = computed(() =>
+    this.activeStudents().map((s) => ({ label: `${s.name} (${s.email})`, value: s.id })),
+  );
   readonly coursesLoading = signal(true);
   readonly coursesError = signal('');
   readonly showCourseModal = signal(false);
@@ -1254,7 +1275,7 @@ export class AdminsPage implements OnInit {
 
   switchAccount(): void {
     this.auth.logout();
-    void this.router.navigateByUrl('/auth');
+    void this.router.navigateByUrl('/login');
   }
 
   isInvalid(control: AbstractControl): boolean {
@@ -1648,11 +1669,12 @@ export class AdminsPage implements OnInit {
     this.adminService.getCourses().subscribe({
       next: (res) => {
         this.allCourses.set(res.courses);
+        const active = res.courses.filter((c) => c.status === 'published');
         const current = this.assignForm.controls.courseId.value;
-        const stillExists = res.courses.some((c) => c.id === current);
-        if ((!current || !stillExists) && res.courses.length > 0) {
-          this.assignForm.controls.courseId.setValue(res.courses[0].id);
-        } else if (res.courses.length === 0) {
+        const stillExists = active.some((c) => c.id === current);
+        if ((!current || !stillExists) && active.length > 0) {
+          this.assignForm.controls.courseId.setValue(active[0].id);
+        } else if (active.length === 0) {
           this.assignForm.controls.courseId.setValue(null);
         }
       },

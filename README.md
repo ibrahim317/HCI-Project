@@ -1,4 +1,4 @@
-# HCI Project (EduPress LMS)
+# HCI Project (LearnSphere LMS)
 
 An e-learning management system built with [Analog.js](https://analogjs.org/), Angular, PrimeNG, Express, and SQLite (`better-sqlite3`). The application and backend API are organized around three spaces plus public catalog and auth:
 
@@ -25,9 +25,9 @@ npm run dev       # Vite + Angular frontend on http://localhost:5173 (proxies /a
 
 | Role | Email | Password | Status |
 |---|---|---|---|
-| Admin | `admin@edupress.edu` | `Admin123!` | `active` |
-| Instructor | `mona.hassan@edupress.edu` | `Instructor123!` | `active` |
-| Instructor | `poitras@edupress.edu` | `Instructor123!` | `active` |
+| Admin | `admin@learnsphere.edu` | `Admin123!` | `active` |
+| Instructor | `mona.hassan@learnsphere.edu` | `Instructor123!` | `active` |
+| Instructor | `poitras@learnsphere.edu` | `Instructor123!` | `active` |
 | Student | `sarah.ahmed@student.edu` | `Student123!` | `active` |
 | Student | `omar.khaled@student.edu` | `Student123!` | `active` |
 | Pending Student | `mariam.adel@student.edu` | `Student123!` | `pending` (requires admin approval) |

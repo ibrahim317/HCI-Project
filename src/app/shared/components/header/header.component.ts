@@ -9,10 +9,10 @@ import { AuthService } from '../../../core/services/auth.service';
   imports: [RouterLink, RouterLinkActive, ReactiveFormsModule],
   template: `
     <header class="edu-header">
-      <div class="edupress-container header-inner">
-        <a routerLink="/" class="brand" aria-label="EduPress Home">
-          <img src="/assets/logo.svg" alt="EduPress logo" width="39" height="30" />
-          <span>EduPress</span>
+      <div class="learnsphere-container header-inner">
+        <a routerLink="/" class="brand" aria-label="LearnSphere Home">
+          <img src="/assets/logo.svg" alt="LearnSphere logo" width="39" height="30" />
+          <span>LearnSphere</span>
         </a>
 
         <nav class="nav-links" aria-label="Primary navigation">
@@ -25,9 +25,15 @@ import { AuthService } from '../../../core/services/auth.service';
             Home
           </a>
           <a routerLink="/courses" routerLinkActive="is-active" class="nav-item">Courses</a>
-          <a routerLink="/students" routerLinkActive="is-active" class="nav-item">Students</a>
-          <a routerLink="/instructors" routerLinkActive="is-active" class="nav-item">Instructors</a>
-          <a routerLink="/admins" routerLinkActive="is-active" class="nav-item">Admins</a>
+          @if (auth.user()?.role === 'student') {
+            <a routerLink="/students" routerLinkActive="is-active" class="nav-item">Students</a>
+          }
+          @if (auth.user()?.role === 'instructor') {
+            <a routerLink="/instructors" routerLinkActive="is-active" class="nav-item">Instructors</a>
+          }
+          @if (auth.user()?.role === 'admin') {
+            <a routerLink="/admins" routerLinkActive="is-active" class="nav-item">Admins</a>
+          }
         </nav>
 
         <div class="header-actions">
@@ -49,7 +55,9 @@ import { AuthService } from '../../../core/services/auth.service';
             </a>
             <button type="button" class="logout-link" (click)="handleLogout()">Logout</button>
           } @else {
-            <a routerLink="/auth" class="auth-link">Login / Register</a>
+            <a routerLink="/login" class="auth-link">Login</a>
+            <span class="auth-sep" aria-hidden="true">/</span>
+            <a routerLink="/register" class="auth-link">Register</a>
           }
 
           <button

@@ -34,7 +34,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           detail: 'Your session has expired or your account status changed. Please sign in again.',
           life: 4500,
         });
-        void router.navigate(['/auth'], {
+        void router.navigate(['/login'], {
           queryParams: { returnUrl: router.url || '/' },
         });
       }

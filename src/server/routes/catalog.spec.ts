@@ -127,6 +127,32 @@ describe('Public Catalog, Reviews & Discussions API routes', () => {
     const listDisc = await fetch(`${baseUrl}/api/courses/2/discussions`);
     expect(listDisc.status).toBe(200);
     const discBody = await listDisc.json();
-    expect(discBody.discussions.some((d: { content: string }) => d.content === 'When is Lab 4 due?')).toBe(true);
+    const posted = discBody.discussions.find((d: { content: string }) => d.content === 'When is Lab 4 due?');
+    expect(posted).toBeTruthy();
+
+    // Another student cannot edit or delete Omar's comment
+    const sarahToken = await loginAs('sarah.ahmed@student.edu', 'Student123!');
+    const forbiddenEdit = await fetch(`${baseUrl}/api/courses/2/discussions/${posted.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sarahToken}` },
+      body: JSON.stringify({ content: 'Hijacked comment' }),
+    });
+    expect(forbiddenEdit.status).toBe(403);
+
+    // Owner can edit and delete their own comment
+    const editRes = await fetch(`${baseUrl}/api/courses/2/discussions/${posted.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content: 'Updated: When is Lab 4 due?' }),
+    });
+    expect(editRes.status).toBe(200);
+    const editBody = await editRes.json();
+    expect(editBody.discussion.content).toBe('Updated: When is Lab 4 due?');
+
+    const delRes = await fetch(`${baseUrl}/api/courses/2/discussions/${posted.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(delRes.status).toBe(200);
   });
 });

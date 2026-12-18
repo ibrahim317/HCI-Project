@@ -37,7 +37,7 @@ export const COLLECTION_DEFINITIONS: Record<
   }
 > = {
   auth: {
-    title: 'EduPress LMS — Auth & Profile API',
+    title: 'LearnSphere LMS — Auth & Profile API',
     description: 'User registration (student/instructor), JWT login, logout, profile management, and health check.',
     tags: [
       { name: 'Health', description: 'Service health check' },
@@ -144,7 +144,7 @@ export const COLLECTION_DEFINITIONS: Record<
   },
 
   catalog: {
-    title: 'EduPress LMS — Public Catalog, Reviews & Q&A API',
+    title: 'LearnSphere LMS — Public Catalog, Reviews & Q&A API',
     description: 'Home aggregates, categories, published course listing, course details/curriculum, reviews, and Q&A discussions.',
     tags: [
       { name: 'Catalog', description: 'Public course catalog and categories' },
@@ -324,7 +324,7 @@ export const COLLECTION_DEFINITIONS: Record<
   },
 
   students: {
-    title: 'EduPress LMS — Student Space API',
+    title: 'LearnSphere LMS — Student Space API',
     description: 'Student dashboard, enrolled courses, learning workspace, lesson completion, assignment submission, online assessments, and grades.',
     tags: [
       { name: 'Student Dashboard', description: 'KPIs, enrolled courses, and grades' },
@@ -577,7 +577,7 @@ export const COLLECTION_DEFINITIONS: Record<
   },
 
   instructors: {
-    title: 'EduPress LMS — Instructor Space API',
+    title: 'LearnSphere LMS — Instructor Space API',
     description: 'Instructor dashboard, course builder, modules/lessons/attachments CRUD, assignments & assessments authoring, grading, and student progress monitoring.',
     tags: [
       { name: 'Instructor Dashboard', description: 'KPIs and managed courses' },
@@ -897,7 +897,7 @@ export const COLLECTION_DEFINITIONS: Record<
   },
 
   admins: {
-    title: 'EduPress LMS — Admin Space API',
+    title: 'LearnSphere LMS — Admin Space API',
     description: 'System administration: user approvals & lifecycle, course management & archiving, and assigning students to courses.',
     tags: [
       { name: 'Admin Dashboard', description: 'System KPIs' },
@@ -1190,10 +1190,10 @@ export function buildMasterSpec() {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'EduPress LMS — Complete API (Master)',
+      title: 'LearnSphere LMS — Complete API (Master)',
       version: '1.0.0',
       description:
-        'Combined OpenAPI 3.1.0 specification for the EduPress E-Learning Management System. Also available as split per-space collections under /api/openapi/{collection}.json and openapi/collections/*.openapi.yaml.',
+        'Combined OpenAPI 3.1.0 specification for the LearnSphere E-Learning Management System. Also available as split per-space collections under /api/openapi/{collection}.json and openapi/collections/*.openapi.yaml.',
     },
     servers: DEFAULT_SERVERS,
     tags,

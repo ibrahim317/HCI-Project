@@ -83,7 +83,7 @@ describe('Split OpenAPI 3.1.0 collections and Swagger UI', () => {
     const docsRes = await fetch(`${baseUrl}/api/docs/`);
     expect(docsRes.status).toBe(200);
     const docsHtml = await docsRes.text();
-    expect(docsHtml).toContain('EduPress LMS API Docs');
+    expect(docsHtml).toContain('LearnSphere LMS API Docs');
     expect(docsHtml).toContain('swagger-ui');
   });
 

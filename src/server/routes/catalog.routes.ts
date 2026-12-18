@@ -435,5 +435,53 @@ export function createCatalogRouter(db: Database.Database): Router {
     res.status(201).json({ discussion: created });
   });
 
+  router.patch('/courses/:courseId/discussions/:discussionId', authenticate, (req, res) => {
+    const courseId = parseId(req.params['courseId'], 'courseId');
+    const discussionId = parseId(req.params['discussionId'], 'discussionId');
+    const parsed = z.object({ content: z.string().trim().min(2).max(2000) }).parse(req.body);
+
+    const existing = db
+      .prepare('SELECT id, user_id AS userId FROM course_discussions WHERE id = ? AND course_id = ?')
+      .get(discussionId, courseId) as { id: number; userId: number } | undefined;
+    if (!existing) {
+      throw new AppError(404, 'DISCUSSION_NOT_FOUND', 'Comment not found.');
+    }
+
+    if (existing.userId !== req.user!.id && req.user!.role !== 'admin') {
+      throw new AppError(403, 'FORBIDDEN', 'You can only edit your own comments.');
+    }
+
+    db.prepare('UPDATE course_discussions SET content = ? WHERE id = ?').run(parsed.content, discussionId);
+
+    const updated = db.prepare(`
+      SELECT d.id, d.course_id AS courseId, d.lesson_id AS lessonId, d.user_id AS userId,
+        u.name AS userName, u.role AS userRole, d.parent_id AS parentId, d.content, d.created_at AS createdAt
+      FROM course_discussions d
+      JOIN users u ON u.id = d.user_id
+      WHERE d.id = ?
+    `).get(discussionId);
+
+    res.json({ discussion: updated });
+  });
+
+  router.delete('/courses/:courseId/discussions/:discussionId', authenticate, (req, res) => {
+    const courseId = parseId(req.params['courseId'], 'courseId');
+    const discussionId = parseId(req.params['discussionId'], 'discussionId');
+
+    const existing = db
+      .prepare('SELECT id, user_id AS userId FROM course_discussions WHERE id = ? AND course_id = ?')
+      .get(discussionId, courseId) as { id: number; userId: number } | undefined;
+    if (!existing) {
+      throw new AppError(404, 'DISCUSSION_NOT_FOUND', 'Comment not found.');
+    }
+
+    if (existing.userId !== req.user!.id && req.user!.role !== 'admin') {
+      throw new AppError(403, 'FORBIDDEN', 'You can only delete your own comments.');
+    }
+
+    db.prepare('DELETE FROM course_discussions WHERE id = ? OR parent_id = ?').run(discussionId, discussionId);
+    res.json({ deleted: true, id: discussionId });
+  });
+
   return router;
 }

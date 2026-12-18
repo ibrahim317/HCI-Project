@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: EduPress LMS — Auth & Profile API
+  title: LearnSphere LMS — Auth & Profile API
   version: 1.0.0
   description: User registration (student/instructor), JWT login, logout, profile management, and health check.
 servers:

@@ -84,6 +84,28 @@ export class CatalogService {
     );
   }
 
+  updateCourseDiscussion(
+    courseId: number,
+    discussionId: number,
+    content: string,
+  ): Observable<{ discussion: CourseDiscussion }> {
+    return this.http.patch<{ discussion: CourseDiscussion }>(
+      `/api/courses/${courseId}/discussions/${discussionId}`,
+      { content },
+      { headers: this.optionalAuthHeaders() },
+    );
+  }
+
+  deleteCourseDiscussion(
+    courseId: number,
+    discussionId: number,
+  ): Observable<{ deleted: boolean; id: number }> {
+    return this.http.delete<{ deleted: boolean; id: number }>(
+      `/api/courses/${courseId}/discussions/${discussionId}`,
+      { headers: this.optionalAuthHeaders() },
+    );
+  }
+
   getCourseCover(course: Pick<CourseSummary, 'id' | 'thumbnailUrl'>): string {
     if (course.thumbnailUrl) return course.thumbnailUrl;
     const idx = ((Math.max(1, course.id) - 1) % 6) + 1;

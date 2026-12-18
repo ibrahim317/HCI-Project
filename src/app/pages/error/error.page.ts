@@ -10,7 +10,7 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
     <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Error' }]" />
 
     <section class="error-section">
-      <div class="edupress-container error-inner">
+      <div class="learnsphere-container error-inner">
         <h1>Error</h1>
 
         <div class="illustration-wrap">

@@ -15,7 +15,7 @@ import { CourseCardComponent } from '../../shared/components/course-card/course-
     <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Courses' }]" />
 
     <section class="courses-page">
-      <div class="edupress-container listing-layout">
+      <div class="learnsphere-container listing-layout">
         <!-- Main Content -->
         <div class="listing-main">
           <div class="listing-toolbar">

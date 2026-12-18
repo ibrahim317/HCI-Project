@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: EduPress LMS — Instructor Space API
+  title: LearnSphere LMS — Instructor Space API
   version: 1.0.0
   description: Instructor dashboard, course builder, modules/lessons/attachments CRUD, assignments & assessments
     authoring, grading, and student progress monitoring.

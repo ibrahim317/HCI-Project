@@ -4,6 +4,18 @@ import { MessageService } from 'primeng/api';
 import type { UserRole } from '../models/lms.models';
 import { AuthService } from '../services/auth.service';
 
+export const guestGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated()) {
+    return true;
+  }
+
+  const user = auth.user();
+  return router.createUrlTree([user ? auth.getDashboardRoute(user.role) : '/']);
+};
+
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -19,7 +31,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
     detail: 'Please sign in to access this workspace.',
     life: 3500,
   });
-  return router.createUrlTree(['/auth'], {
+  return router.createUrlTree(['/login'], {
     queryParams: { returnUrl: state.url },
   });
 };
@@ -37,7 +49,7 @@ export function roleGuard(...allowedRoles: UserRole[]): CanActivateFn {
         detail: 'Please sign in to access this workspace.',
         life: 3500,
       });
-      return router.createUrlTree(['/auth'], {
+      return router.createUrlTree(['/login'], {
         queryParams: { returnUrl: state.url },
       });
     }

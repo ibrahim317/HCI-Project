@@ -44,13 +44,13 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
 
     @if (loading()) {
       <section class="state-section">
-        <div class="edupress-container">
+        <div class="learnsphere-container">
           <div class="state-card card-surface">Loading course details...</div>
         </div>
       </section>
     } @else if (errorMessage()) {
       <section class="state-section">
-        <div class="edupress-container">
+        <div class="learnsphere-container">
           <div class="state-card card-surface error-state">
             <h2>Course Unavailable</h2>
             <p>{{ errorMessage() }}</p>
@@ -61,7 +61,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
     } @else if (detail(); as data) {
       <!-- Dark Hero Banner -->
       <section class="course-hero">
-        <div class="edupress-container hero-grid">
+        <div class="learnsphere-container hero-grid">
           <div class="hero-left">
             <div class="hero-top-meta">
               <span class="cat-badge">{{ data.course.categoryName }}</span>
@@ -130,7 +130,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                 <button type="button" class="btn-primary cta-full" (click)="goToAuth()">
                   Start Now
                 </button>
-              } @else if (auth.user()?.role === 'student' || auth.user()?.role === 'admin') {
+              } @else if (auth.user()?.role === 'student') {
                 <button
                   type="button"
                   class="btn-primary cta-full"
@@ -139,10 +139,18 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                 >
                   {{ enrollLoading() ? 'Enrolling...' : 'Start Now' }}
                 </button>
-              } @else {
+              } @else if (auth.user()?.role === 'admin') {
+                <a routerLink="/admins" class="btn-outline cta-full">
+                  Manage in Admin Dashboard
+                </a>
+              } @else if (auth.user()?.id === data.course.instructorId) {
                 <a routerLink="/instructors" class="btn-outline cta-full">
                   Manage in Instructor Space
                 </a>
+              } @else {
+                <div class="inline-alert">
+                  Taught by another instructor &mdash; you cannot manage this course.
+                </div>
               }
             </div>
           </aside>
@@ -151,7 +159,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
 
       <!-- Main Body -->
       <section class="course-body-section">
-        <div class="edupress-container body-grid">
+        <div class="learnsphere-container body-grid">
           <div class="body-main">
             <!-- Tabs Card -->
             <div class="tabs-shell card-surface">
@@ -285,9 +293,9 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                       <div class="instructor-avatar">{{ instructorInitials() }}</div>
                       <div class="instructor-info">
                         <h3>{{ data.course.instructor.name }}</h3>
-                        <p class="instructor-role">EduPress Lead Instructor</p>
+                        <p class="instructor-role">LearnSphere Lead Instructor</p>
                         <p class="instructor-bio">
-                          {{ data.course.instructor.bio || 'Experienced educator crafting structured, project-driven courses on EduPress.' }}
+                          {{ data.course.instructor.bio || 'Experienced educator crafting structured, project-driven courses on LearnSphere.' }}
                         </p>
                         <div class="instructor-stats">
                           <span>
@@ -391,6 +399,8 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                           {{ reviewLoading() ? 'Saving...' : 'Submit Review' }}
                         </button>
                       </form>
+                    } @else {
+                      <p class="muted-empty">Enroll in this course to submit a rating and review.</p>
                     }
 
                     <div class="reviews-list">
@@ -443,9 +453,56 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                           <strong>{{ item.userName }}</strong>
                           <span class="role-badge">{{ item.userRole }}</span>
                         </div>
-                        <span class="disc-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                        <div class="disc-meta-actions">
+                          <span class="disc-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                          @if (canModifyComment(item)) {
+                            <button
+                              type="button"
+                              class="disc-action-btn"
+                              aria-label="Edit comment"
+                              (click)="startEditComment(item)"
+                            >
+                              <i class="pi pi-pencil"></i>
+                            </button>
+                            <button
+                              type="button"
+                              class="disc-action-btn is-danger"
+                              aria-label="Delete comment"
+                              (click)="deleteComment(data.course.id, item.id)"
+                            >
+                              <i class="pi pi-trash"></i>
+                            </button>
+                          }
+                        </div>
                       </div>
-                      <p class="disc-body">{{ item.content }}</p>
+                      @if (editingCommentId() === item.id) {
+                        <div class="disc-edit-box">
+                          <textarea
+                            rows="3"
+                            [formControl]="editCommentControl"
+                            aria-label="Edit comment"
+                          ></textarea>
+                          <div class="disc-edit-actions">
+                            <button
+                              type="button"
+                              class="btn-primary btn-sm"
+                              [disabled]="discussionLoading()"
+                              (click)="saveEditComment(data.course.id, item.id)"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-outline btn-sm"
+                              (click)="cancelEditComment()"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      } @else {
+                        <p class="disc-body">{{ item.content }}</p>
+                      }
                     </article>
                   }
                 </div>
@@ -460,7 +517,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                 @if (!auth.isAuthenticated()) {
                   <div class="login-prompt">
                     <span>Sign in to post a comment in this course discussion.</span>
-                    <a routerLink="/auth" class="btn-primary">Login / Register</a>
+                    <a routerLink="/login" class="btn-primary">Login</a>
                   </div>
                 } @else {
                   <form [formGroup]="discussionForm" (ngSubmit)="submitDiscussion(data.course.id)" class="comment-form" novalidate>
@@ -483,7 +540,7 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
                     }
 
                     <button type="submit" class="btn-primary" [disabled]="discussionLoading()">
-                      {{ discussionLoading() ? 'Posting...' : 'Posts comment' }}
+                      {{ discussionLoading() ? 'Posting...' : 'Post comment' }}
                     </button>
                   </form>
                 }
@@ -654,6 +711,10 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
       padding: 10px 12px;
       border-radius: 8px;
       font-size: 14px;
+      background: var(--white-grey);
+      border: 1px solid var(--light-grey);
+      color: var(--dark-gray);
+      text-align: center;
     }
 
     .inline-alert.is-error {
@@ -1181,6 +1242,60 @@ type CourseTab = 'overview' | 'curriculum' | 'instructor' | 'faqs' | 'reviews';
       flex-wrap: wrap;
     }
 
+    .disc-meta-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .disc-action-btn {
+      border: 1px solid var(--light-grey);
+      background: var(--white);
+      color: var(--dark-gray);
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .disc-action-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .disc-action-btn.is-danger:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .disc-edit-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .disc-edit-box textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--grey);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    .disc-edit-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+
     .disc-author {
       display: inline-flex;
       align-items: center;
@@ -1297,6 +1412,11 @@ export class CourseSinglePage implements OnInit {
 
   readonly discussionLoading = signal(false);
   readonly discussionError = signal('');
+  readonly editingCommentId = signal<number | null>(null);
+  readonly editCommentControl = this.fb.nonNullable.control('', [
+    Validators.required,
+    Validators.minLength(2),
+  ]);
 
   readonly starLevels = [1, 2, 3, 4, 5];
   readonly Math = Math;
@@ -1454,8 +1574,65 @@ export class CourseSinglePage implements OnInit {
     });
   }
 
+  canModifyComment(item: CourseDiscussion): boolean {
+    const u = this.auth.user();
+    return Boolean(u && (u.id === item.userId || u.role === 'admin'));
+  }
+
+  startEditComment(item: CourseDiscussion): void {
+    this.editingCommentId.set(item.id);
+    this.editCommentControl.setValue(item.content);
+    this.discussionError.set('');
+  }
+
+  cancelEditComment(): void {
+    this.editingCommentId.set(null);
+    this.editCommentControl.setValue('');
+  }
+
+  saveEditComment(courseId: number, discussionId: number): void {
+    if (this.editCommentControl.invalid) return;
+    this.discussionLoading.set(true);
+    this.discussionError.set('');
+    this.catalog
+      .updateCourseDiscussion(courseId, discussionId, this.editCommentControl.getRawValue().trim())
+      .subscribe({
+        next: (res) => {
+          this.discussionLoading.set(false);
+          this.discussions.update((list) =>
+            list.map((d) => (d.id === discussionId ? res.discussion : d)),
+          );
+          this.editingCommentId.set(null);
+        },
+        error: (err: { error?: ApiErrorResponse }) => {
+          this.discussionLoading.set(false);
+          this.discussionError.set(err?.error?.error?.message ?? 'Could not update comment.');
+        },
+      });
+  }
+
+  deleteComment(courseId: number, discussionId: number): void {
+    this.discussionLoading.set(true);
+    this.discussionError.set('');
+    this.catalog.deleteCourseDiscussion(courseId, discussionId).subscribe({
+      next: () => {
+        this.discussionLoading.set(false);
+        this.discussions.update((list) =>
+          list.filter((d) => d.id !== discussionId && d.parentId !== discussionId),
+        );
+        if (this.editingCommentId() === discussionId) {
+          this.editingCommentId.set(null);
+        }
+      },
+      error: (err: { error?: ApiErrorResponse }) => {
+        this.discussionLoading.set(false);
+        this.discussionError.set(err?.error?.error?.message ?? 'Could not delete comment.');
+      },
+    });
+  }
+
   goToAuth(): void {
-    void this.router.navigate(['/auth']);
+    void this.router.navigate(['/login']);
   }
 
   enrollNow(courseId: number): void {

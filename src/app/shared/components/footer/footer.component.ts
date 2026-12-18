@@ -1,17 +1,18 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-footer',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   template: `
     <footer class="edu-footer">
-      <div class="edupress-container footer-grid">
+      <div class="learnsphere-container footer-grid">
         <div class="footer-brand">
           <a routerLink="/" class="brand-lockup">
-            <img src="/assets/logo.svg" alt="EduPress logo" width="39" height="30" />
-            <span>EduPress</span>
+            <img src="/assets/logo.svg" alt="LearnSphere logo" width="39" height="30" />
+            <span>LearnSphere</span>
           </a>
           <p>
             A unified online Learning Management System connecting students, instructors, and
@@ -22,38 +23,105 @@ import { RouterLink } from '@angular/router';
         <div class="footer-col">
           <h4>GET HELP</h4>
           <ul>
-            <li><a routerLink="/courses">Browse Courses</a></li>
-            <li><a routerLink="/auth">Login / Register</a></li>
-            <li><a routerLink="/error">Help &amp; 404 Demo</a></li>
+            <li>
+              <a
+                routerLink="/courses"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Browse Courses
+              </a>
+            </li>
+            @if (!auth.isAuthenticated()) {
+              <li>
+                <a
+                  routerLink="/login"
+                  routerLinkActive="is-highlight"
+                  [routerLinkActiveOptions]="exactMatch"
+                >
+                  Login
+                </a>
+              </li>
+              <li>
+                <a
+                  routerLink="/register"
+                  routerLinkActive="is-highlight"
+                  [routerLinkActiveOptions]="exactMatch"
+                >
+                  Register
+                </a>
+              </li>
+            }
+            <li>
+              <a
+                routerLink="/error"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Help &amp; 404 Demo
+              </a>
+            </li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>PROGRAMS</h4>
           <ul>
-            <li><a routerLink="/courses" [queryParams]="{ category: 'art-design' }">Art &amp; Design</a></li>
-            <li><a routerLink="/courses" [queryParams]="{ category: 'development' }" class="is-highlight">Development</a></li>
-            <li><a routerLink="/courses" [queryParams]="{ category: 'communication' }">Communication</a></li>
-            <li><a routerLink="/courses" [queryParams]="{ category: 'finance' }">Finance</a></li>
+            <li>
+              <a
+                routerLink="/courses"
+                [queryParams]="{ category: 'art-design' }"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Art &amp; Design
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/courses"
+                [queryParams]="{ category: 'development' }"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Development
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/courses"
+                [queryParams]="{ category: 'communication' }"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Communication
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/courses"
+                [queryParams]="{ category: 'finance' }"
+                routerLinkActive="is-highlight"
+                [routerLinkActiveOptions]="exactMatch"
+              >
+                Finance
+              </a>
+            </li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>CONTACT US</h4>
-          <p class="contact-line">Address: 2321 New Design Str, Hudson Yards, USA</p>
-          <p class="contact-line">Tel: + (123) 2500-567-8988</p>
-          <p class="contact-line">Mail: supportlms&#64;edupress.edu</p>
+          <p class="contact-line">Address: 480 Innovation Way, Austin, TX 78701</p>
+          <p class="contact-line">Tel: +1 (512) 555-0194</p>
+          <p class="contact-line">Mail: hello&#64;learnsphere.edu</p>
           <div class="social-row" aria-label="Social links">
             <a href="javascript:void(0)" aria-label="Facebook"><i class="pi pi-facebook"></i></a>
-            <a href="javascript:void(0)" aria-label="Twitter" class="is-orange"><i class="pi pi-twitter"></i></a>
+            <a href="javascript:void(0)" aria-label="Twitter"><i class="pi pi-twitter"></i></a>
             <a href="javascript:void(0)" aria-label="Instagram"><i class="pi pi-instagram"></i></a>
             <a href="javascript:void(0)" aria-label="YouTube"><i class="pi pi-youtube"></i></a>
           </div>
         </div>
-      </div>
-
-      <div class="edupress-container footer-bottom">
-        <p>Copyright &copy; 2026 EduPress LMS | Powered by HCI Learning Platform</p>
       </div>
 
       <button
@@ -70,7 +138,7 @@ import { RouterLink } from '@angular/router';
     .edu-footer {
       position: relative;
       background: var(--white-grey);
-      padding: 80px 0 32px;
+      padding: 80px 0 64px;
       margin-top: 60px;
     }
 
@@ -143,18 +211,8 @@ import { RouterLink } from '@angular/router';
       font-size: 18px;
     }
 
-    .social-row a.is-orange,
     .social-row a:hover {
       color: var(--primary);
-    }
-
-    .footer-bottom {
-      margin-top: 56px;
-      padding-top: 28px;
-      border-top: 1px solid var(--light-grey);
-      text-align: center;
-      color: var(--dark-gray);
-      font-size: 16px;
     }
 
     .scroll-top-btn {
@@ -194,6 +252,14 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class FooterComponent {
+  readonly auth = inject(AuthService);
+  readonly exactMatch = {
+    paths: 'exact',
+    queryParams: 'exact',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  } as const;
+
   scrollToTop(): void {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });

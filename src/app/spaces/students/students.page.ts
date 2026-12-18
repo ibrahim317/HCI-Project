@@ -5,6 +5,8 @@ import { ProgressBar } from 'primeng/progressbar';
 import { Tag } from 'primeng/tag';
 import type {
   ApiErrorResponse,
+  StudentAssessmentSummary,
+  StudentAssignmentSummary,
   StudentDashboardPayload,
   StudentGradesPayload,
 } from '../../core/models/lms.models';
@@ -14,7 +16,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { StudentService } from '../../core/services/student.service';
 import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcrumb.component';
 
-type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
+type DashboardTab = 'all' | 'in_progress' | 'completed' | 'assignments' | 'quizzes' | 'grades';
 
 @Component({
   selector: 'app-students-page',
@@ -24,12 +26,12 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
     <app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Student Dashboard' }]" />
 
     <section class="dashboard-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         @if (!auth.isAuthenticated()) {
           <div class="gate-card card-surface">
             <h2>Sign in to access your Student Dashboard</h2>
             <p>View your enrolled courses, completion progress, grades, and upcoming deadlines.</p>
-            <a routerLink="/auth" class="btn-primary">Login / Register</a>
+            <a routerLink="/login" class="btn-primary">Login</a>
           </div>
         } @else if (auth.user()?.role === 'instructor') {
           <div class="gate-card card-surface">
@@ -56,7 +58,8 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
               <p>Track your enrolled courses, grades, and upcoming deadlines.</p>
             </div>
             <div class="header-cta">
-              <a routerLink="/students/work" class="btn-outline">Assignments &amp; Quizzes</a>
+              <button type="button" class="btn-outline" (click)="selectTab('assignments')">Assignments</button>
+              <button type="button" class="btn-outline" (click)="selectTab('quizzes')">Quizzes</button>
               <a routerLink="/courses" class="btn-primary">Browse Courses</a>
             </div>
           </div>
@@ -133,6 +136,22 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
             <button
               type="button"
               class="filter-pill"
+              [class.is-active]="activeTab() === 'assignments'"
+              (click)="selectTab('assignments')"
+            >
+              Assignments
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
+              [class.is-active]="activeTab() === 'quizzes'"
+              (click)="selectTab('quizzes')"
+            >
+              Quizzes
+            </button>
+            <button
+              type="button"
+              class="filter-pill"
               [class.is-active]="activeTab() === 'grades'"
               (click)="selectTab('grades')"
             >
@@ -140,7 +159,115 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
             </button>
           </div>
 
-          @if (activeTab() === 'grades') {
+          @if (activeTab() === 'assignments') {
+            <div class="grades-report card-surface">
+              <div class="report-head">
+                <div>
+                  <h2>Course Assignments</h2>
+                  <p class="muted-note">Open an assignment inside its course to upload your deliverable and view instructor feedback.</p>
+                </div>
+              </div>
+              @if (workLoading()) {
+                <p class="muted-note">Loading assignments...</p>
+              } @else if (assignmentsList().length === 0) {
+                <p class="muted-note">No assignments available in your enrolled courses yet.</p>
+              } @else {
+                <div class="panel-list">
+                  @for (a of assignmentsList(); track a.id) {
+                    <article class="grade-row">
+                      <div class="gr-top">
+                        <div>
+                          <strong>{{ a.title }}</strong>
+                          <span class="gr-course">
+                            {{ a.courseTitle }}
+                            @if (a.dueDate) {
+                              &bull; Due {{ a.dueDate | date: 'mediumDate' }}
+                            }
+                          </span>
+                        </div>
+                        <div class="work-row-right">
+                          <p-tag
+                            [value]="
+                              a.submissionStatus === 'graded' && a.score !== null
+                                ? 'Your assignment got ' + a.score + ' out of ' + a.maxPoints
+                                : a.submissionStatus === 'submitted'
+                                  ? 'Submitted'
+                                  : 'Pending'
+                            "
+                            [severity]="
+                              a.submissionStatus === 'graded'
+                                ? 'success'
+                                : a.submissionStatus === 'submitted'
+                                  ? 'info'
+                                  : 'warn'
+                            "
+                          />
+                          <a
+                            [routerLink]="['/students/courses', a.courseId]"
+                            [queryParams]="{ assignmentId: a.id }"
+                            class="btn-outline compact-btn"
+                          >
+                            Open in Course
+                          </a>
+                        </div>
+                      </div>
+                      @if (a.feedback) {
+                        <p class="gr-feedback">Instructor feedback: {{ a.feedback }}</p>
+                      }
+                    </article>
+                  }
+                </div>
+              }
+            </div>
+          } @else if (activeTab() === 'quizzes') {
+            <div class="grades-report card-surface">
+              <div class="report-head">
+                <div>
+                  <h2>Available Quizzes</h2>
+                  <p class="muted-note">Review your previous attempts or open a timed quiz inside its course.</p>
+                </div>
+              </div>
+              @if (workLoading()) {
+                <p class="muted-note">Loading quizzes...</p>
+              } @else if (assessmentsList().length === 0) {
+                <p class="muted-note">No quizzes available in your enrolled courses yet.</p>
+              } @else {
+                <div class="panel-list">
+                  @for (q of assessmentsList(); track q.id) {
+                    <article class="grade-row">
+                      <div class="gr-top">
+                        <div>
+                          <strong>{{ q.title }}</strong>
+                          <span class="gr-course">
+                            {{ q.courseTitle }} &bull; {{ q.timeLimitMinutes }} min &bull; Passing: {{ q.passingScore }}% &bull; Attempts: {{ q.attemptsCount }}
+                          </span>
+                        </div>
+                        <div class="work-row-right">
+                          <p-tag
+                            [value]="
+                              q.latestStatus === 'graded' && q.latestScore !== null
+                                ? 'Latest: ' + q.latestScore + ' / ' + (q.latestMaxScore ?? 100)
+                                : q.attemptsCount > 0
+                                  ? 'Submitted'
+                                  : 'Not Started'
+                            "
+                            [severity]="q.latestStatus === 'graded' ? 'success' : 'secondary'"
+                          />
+                          <a
+                            [routerLink]="['/students/courses', q.courseId]"
+                            [queryParams]="{ assessmentId: q.id }"
+                            class="btn-primary compact-btn"
+                          >
+                            {{ q.attemptsCount > 0 ? 'Open Quiz in Course' : 'Start in Course' }}
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </div>
+          } @else if (activeTab() === 'grades') {
             <div class="grades-report card-surface">
               <div class="report-head">
                 <h2>Full Course Grades Report</h2>
@@ -258,7 +385,9 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
             <section class="panel-card card-surface">
               <div class="panel-head">
                 <h2>Upcoming Deadlines</h2>
-                <a routerLink="/students/work" class="panel-link">Open Workspace</a>
+                <button type="button" class="panel-link-btn" (click)="selectTab('assignments')">
+                  View All
+                </button>
               </div>
 
               @if (data.upcomingDeadlines.length === 0) {
@@ -267,7 +396,7 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
                 <div class="panel-list">
                   @for (item of data.upcomingDeadlines; track item.type + '-' + item.id) {
                     <a
-                      routerLink="/students/work"
+                      [routerLink]="['/students/courses', item.courseId]"
                       [queryParams]="item.type === 'assignment' ? { assignmentId: item.id } : { assessmentId: item.id }"
                       class="deadline-row"
                     >
@@ -866,6 +995,18 @@ type DashboardTab = 'all' | 'in_progress' | 'completed' | 'grades';
       line-height: 1.5;
     }
 
+    .work-row-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .compact-btn {
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+
     @media (max-width: 1024px) {
       .kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -903,6 +1044,9 @@ export class StudentsPage implements OnInit {
   readonly dashboard = signal<StudentDashboardPayload | null>(null);
   readonly gradesPayload = signal<StudentGradesPayload | null>(null);
   readonly gradesLoading = signal(false);
+  readonly assignmentsList = signal<StudentAssignmentSummary[]>([]);
+  readonly assessmentsList = signal<StudentAssessmentSummary[]>([]);
+  readonly workLoading = signal(false);
   readonly activeTab = signal<DashboardTab>('all');
 
   readonly avgCompletion = computed(() => {
@@ -947,6 +1091,9 @@ export class StudentsPage implements OnInit {
 
   selectTab(tab: DashboardTab): void {
     this.activeTab.set(tab);
+    if ((tab === 'assignments' || tab === 'quizzes') && !this.workLoading()) {
+      this.loadWorkSummaries();
+    }
     if (tab === 'grades' && !this.gradesPayload() && !this.gradesLoading()) {
       this.gradesLoading.set(true);
       this.studentService.getGrades().subscribe({
@@ -959,6 +1106,30 @@ export class StudentsPage implements OnInit {
         },
       });
     }
+  }
+
+  private loadWorkSummaries(): void {
+    if (this.assignmentsList().length > 0 && this.assessmentsList().length > 0) return;
+    this.workLoading.set(true);
+    let done = 0;
+    const finish = () => {
+      done += 1;
+      if (done >= 2) this.workLoading.set(false);
+    };
+    this.studentService.getAssignments().subscribe({
+      next: (res) => {
+        this.assignmentsList.set(res.assignments);
+        finish();
+      },
+      error: () => finish(),
+    });
+    this.studentService.getAssessments().subscribe({
+      next: (res) => {
+        this.assessmentsList.set(res.assessments);
+        finish();
+      },
+      error: () => finish(),
+    });
   }
 
   getCourseCover(course: { id: number; thumbnailUrl: string }): string {

@@ -15,7 +15,7 @@ describe('Student Space API routes', () => {
   let uploadDir: string;
 
   beforeEach(async () => {
-    uploadDir = mkdtempSync(join(tmpdir(), 'edupress-uploads-'));
+    uploadDir = mkdtempSync(join(tmpdir(), 'learnsphere-uploads-'));
     process.env['UPLOAD_DIR'] = uploadDir;
     db = createDatabase(':memory:');
     initializeSchema(db);

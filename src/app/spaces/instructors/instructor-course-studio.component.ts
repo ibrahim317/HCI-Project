@@ -21,6 +21,7 @@ import type {
   InstructorCourseDetail,
   InstructorCourseLesson,
   InstructorDashboardCourse,
+  User,
 } from '../../core/models/lms.models';
 import { CatalogService } from '../../core/services/catalog.service';
 import { InstructorService } from '../../core/services/instructor.service';
@@ -33,14 +34,14 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
   standalone: true,
   imports: [DatePipe, ReactiveFormsModule, FileDropzoneDirective, Tag, ProgressBar],
   template: `
-    <div class="studio-grid">
+    <div class="studio-grid" [class.single-col]="adminMode">
       <section class="studio-card card-surface">
         <div class="studio-heading">
           <div>
             <h2>{{ courseId() ? 'Edit Course & Materials' : 'Create Course & Materials' }}</h2>
             <p>Set up your course, learning materials, assignments, and assessments.</p>
           </div>
-          @if (courseId()) {
+          @if (courseId() && !adminMode) {
             <button type="button" class="reset-button" (click)="startNewCourse()">New course</button>
           }
         </div>
@@ -144,6 +145,29 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
             </div>
           </div>
 
+          <div class="field-row">
+            @if (adminMode) {
+              <div class="field">
+                <label for="studio-course-instructor">Instructor *</label>
+                <select id="studio-course-instructor" formControlName="instructorId">
+                  <option [ngValue]="null" disabled>Select an instructor</option>
+                  @for (inst of instructorOptions; track inst.id) {
+                    <option [ngValue]="inst.id">{{ inst.name }} ({{ inst.email }})</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="field" [class.full-field]="!adminMode">
+              <label for="studio-course-thumb">Thumbnail Image Path or URL (Optional)</label>
+              <input
+                id="studio-course-thumb"
+                type="text"
+                formControlName="thumbnailUrl"
+                placeholder="/assets/course-1.png or https://..."
+              />
+            </div>
+          </div>
+
           <div class="course-actions">
             <button type="submit" class="btn-outline-primary" [disabled]="savingCourse()">
               {{ savingCourse() ? 'Saving...' : 'Save Draft' }}
@@ -158,14 +182,14 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
           <div class="materials-section">
             <div class="materials-heading">
               <div>
-                <h3>Modules, Materials &amp; Assessments</h3>
+                <h3>Modules, Materials, Assignments &amp; Quizzes</h3>
                 <p>{{ detail.course.title }}</p>
               </div>
               <div class="material-actions">
                 <button type="button" class="btn-outline-primary" (click)="openForm('module')">+ Add Module</button>
                 <button type="button" class="btn-outline-primary" (click)="openForm('material')">+ Add Material</button>
                 <button type="button" class="btn-outline-primary" (click)="openForm('assignment')">+ Add Assignment</button>
-                <button type="button" class="btn-outline-primary" (click)="openForm('assessment')">+ Add Assessment</button>
+                <button type="button" class="btn-outline-primary" (click)="openForm('assessment')">+ Add Quiz</button>
               </div>
             </div>
 
@@ -394,9 +418,9 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
             <!-- Assessment Reactive Form (with FormArray for Questions) -->
             @if (activeForm() === 'assessment') {
               <form [formGroup]="assessmentForm" class="resource-form" (ngSubmit)="saveAssessment()" novalidate>
-                <h4>{{ editingAssessmentId() ? 'Edit assessment' : 'Add assessment' }}</h4>
+                <h4>{{ editingAssessmentId() ? 'Edit Quiz' : 'Add Quiz' }}</h4>
                 <div class="field">
-                  <label for="quiz-title">Assessment title *</label>
+                  <label for="quiz-title">Quiz title *</label>
                   <input
                     id="quiz-title"
                     type="text"
@@ -404,7 +428,7 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
                     [class.is-invalid]="isInvalid(assessmentForm.controls.title)"
                   />
                   @if (isInvalid(assessmentForm.controls.title)) {
-                    <span class="field-error">Assessment title must be at least 2 characters.</span>
+                    <span class="field-error">Quiz title must be at least 2 characters.</span>
                   }
                 </div>
                 <div class="field">
@@ -518,7 +542,7 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
                 <div class="form-actions">
                   <button type="button" class="reset-button" (click)="closeForm()">Cancel</button>
                   <button type="submit" class="btn-primary" [disabled]="savingResource()">
-                    {{ editingAssessmentId() ? 'Save assessment' : 'Create assessment' }}
+                    {{ editingAssessmentId() ? 'Save Quiz' : 'Create Quiz' }}
                   </button>
                 </div>
               </form>
@@ -653,7 +677,8 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
       </section>
 
       <!-- Managed Courses List -->
-      <section class="managed-card card-surface">
+      @if (!adminMode) {
+        <section class="managed-card card-surface">
         <div class="managed-heading">
           <div>
             <h2>My Managed Courses</h2>
@@ -696,10 +721,12 @@ type StudioForm = 'module' | 'material' | 'assignment' | 'assessment' | null;
           </div>
         }
       </section>
+      }
     </div>
   `,
   styles: `
     .studio-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr); align-items: start; gap: 24px; }
+    .studio-grid.single-col { grid-template-columns: minmax(0, 1fr); }
     .studio-card, .managed-card { min-width: 0; padding: 24px; border-radius: 18px; }
     .studio-heading, .managed-heading, .materials-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     h2 { font-size: 24px; }
@@ -787,8 +814,20 @@ export class InstructorCourseStudioComponent implements OnInit {
   private _courses: InstructorDashboardCourse[] = [];
   private lastResetRequest = 0;
 
+  @Input() adminMode = false;
+  @Input() instructorOptions: User[] = [];
+
+  @Input() set initialCourseId(value: number | null) {
+    if (value && value !== this.courseId()) {
+      this.editCourse(value);
+    } else if (value === null && this.adminMode && !this.courseId()) {
+      this.startNewCourse();
+    }
+  }
+
   @Input() set courses(value: InstructorDashboardCourse[]) {
     this._courses = value;
+    if (this.adminMode) return;
     const currentId = this.courseId();
     if (currentId && !value.some((c) => c.id === currentId)) {
       this.startNewCourse();
@@ -851,6 +890,8 @@ export class InstructorCourseStudioComponent implements OnInit {
       Validators.min(0),
       Validators.max(10000),
     ]),
+    instructorId: this.fb.control<number | null>(null),
+    thumbnailUrl: this.fb.nonNullable.control(''),
   });
 
   readonly moduleForm = this.fb.nonNullable.group({
@@ -952,6 +993,8 @@ export class InstructorCourseStudioComponent implements OnInit {
       description: '',
       durationWeeks: 4,
       price: 0,
+      instructorId: this.instructorOptions[0]?.id ?? null,
+      thumbnailUrl: '',
     });
     this.closeForm();
     this.clearMessages();
@@ -989,9 +1032,11 @@ export class InstructorCourseStudioComponent implements OnInit {
       title: raw.title.trim(),
       description: raw.description.trim(),
       categoryId: raw.categoryId,
+      ...(this.adminMode && raw.instructorId ? { instructorId: raw.instructorId } : {}),
       level: raw.level,
       durationWeeks: Math.round(Number(raw.durationWeeks)),
       price: Number(raw.price),
+      thumbnailUrl: raw.thumbnailUrl.trim(),
       status,
     };
 
@@ -1566,6 +1611,8 @@ export class InstructorCourseStudioComponent implements OnInit {
       description: detail.course.description,
       durationWeeks: detail.course.durationWeeks,
       price: detail.course.price,
+      instructorId: detail.course.instructorId,
+      thumbnailUrl: detail.course.thumbnailUrl ?? '',
     });
   }
 

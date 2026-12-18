@@ -50,7 +50,7 @@ describe('Auth API routes', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: 'badadmin',
-        email: 'bad@edupress.edu',
+        email: 'bad@learnsphere.edu',
         password: 'Password123!',
         role: 'admin',
       }),

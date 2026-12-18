@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: EduPress LMS — Student Space API
+  title: LearnSphere LMS — Student Space API
   version: 1.0.0
   description: Student dashboard, enrolled courses, learning workspace, lesson completion, assignment submission, online
     assessments, and grades.

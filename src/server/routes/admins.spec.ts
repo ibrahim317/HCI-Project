@@ -38,7 +38,7 @@ describe('Admin Space API routes', () => {
 
   it('blocks non-admin users from admin routes', async () => {
     const stuToken = await loginAs('sarah.ahmed@student.edu', 'Student123!');
-    const instToken = await loginAs('mona.hassan@edupress.edu', 'Instructor123!');
+    const instToken = await loginAs('mona.hassan@learnsphere.edu', 'Instructor123!');
 
     const r1 = await fetch(`${baseUrl}/api/admins/dashboard`, {
       headers: { Authorization: `Bearer ${stuToken}` },
@@ -51,7 +51,7 @@ describe('Admin Space API routes', () => {
   });
 
   it('approves pending user, deactivates/deletes users, and protects self-account', async () => {
-    const adminToken = await loginAs('admin@edupress.edu', 'Admin123!');
+    const adminToken = await loginAs('admin@learnsphere.edu', 'Admin123!');
 
     const dashRes = await fetch(`${baseUrl}/api/admins/dashboard`, {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -106,7 +106,7 @@ describe('Admin Space API routes', () => {
   });
 
   it('creates, edits, archives, restores courses and assigns students to courses', async () => {
-    const adminToken = await loginAs('admin@edupress.edu', 'Admin123!');
+    const adminToken = await loginAs('admin@learnsphere.edu', 'Admin123!');
 
     const createRes = await fetch(`${baseUrl}/api/admins/courses`, {
       method: 'POST',

@@ -40,12 +40,12 @@ import { BreadcrumbComponent } from '../../shared/components/breadcrumb/breadcru
     />
 
     <section class="work-section">
-      <div class="edupress-container">
+      <div class="learnsphere-container">
         @if (!auth.isAuthenticated()) {
           <div class="gate-card card-surface">
             <h2>Sign in to submit assignments and take assessments</h2>
             <p>Access your enrolled coursework, file submissions, and timed online quizzes.</p>
-            <a routerLink="/auth" class="btn-primary">Login / Register</a>
+            <a routerLink="/login" class="btn-primary">Login</a>
           </div>
         } @else if (auth.user()?.role === 'instructor') {
           <div class="gate-card card-surface">

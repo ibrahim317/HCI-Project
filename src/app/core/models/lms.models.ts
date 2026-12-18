@@ -612,9 +612,11 @@ export interface InstructorCourseWrite {
   title: string;
   description: string;
   categoryId: number | null;
+  instructorId?: number;
   level: 'beginner' | 'intermediate' | 'advanced' | 'all';
   durationWeeks: number;
   price: number;
+  thumbnailUrl?: string;
   status: 'draft' | 'published';
 }
 

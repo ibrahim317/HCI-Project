@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: EduPress LMS — Public Catalog, Reviews & Q&A API
+  title: LearnSphere LMS — Public Catalog, Reviews & Q&A API
   version: 1.0.0
   description: Home aggregates, categories, published course listing, course details/curriculum, reviews, and Q&A discussions.
 servers:

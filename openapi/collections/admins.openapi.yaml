@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: EduPress LMS — Admin Space API
+  title: LearnSphere LMS — Admin Space API
   version: 1.0.0
   description: "System administration: user approvals & lifecycle, course management & archiving, and assigning students
     to courses."

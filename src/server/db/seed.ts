@@ -1,6 +1,9 @@
 import type Database from 'better-sqlite3';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { hashPassword } from '../auth/password';
+import { getUploadDir } from '../middleware/upload';
 import { createDatabase, initializeSchema } from './database';
 
 export function seedDatabase(database: Database.Database): void {
@@ -20,18 +23,18 @@ export function seedDatabase(database: Database.Database): void {
     const adminId = Number(insertUser.run({
       name: 'System Admin',
       username: 'admin',
-      email: 'admin@edupress.edu',
+      email: 'admin@learnsphere.edu',
       password_hash: adminHash,
       role: 'admin',
       status: 'active',
       avatar_url: '',
-      bio: 'EduPress platform administrator'
+      bio: 'LearnSphere platform administrator'
     }).lastInsertRowid);
 
     const monaId = Number(insertUser.run({
       name: 'Dr. Mona Hassan',
       username: 'mona.hassan',
-      email: 'mona.hassan@edupress.edu',
+      email: 'mona.hassan@learnsphere.edu',
       password_hash: instructorHash,
       role: 'instructor',
       status: 'active',
@@ -42,7 +45,7 @@ export function seedDatabase(database: Database.Database): void {
     const poitrasId = Number(insertUser.run({
       name: 'Determined-Poitras',
       username: 'poitras',
-      email: 'poitras@edupress.edu',
+      email: 'poitras@learnsphere.edu',
       password_hash: instructorHash,
       role: 'instructor',
       status: 'active',
@@ -53,7 +56,7 @@ export function seedDatabase(database: Database.Database): void {
     insertUser.run({
       name: 'Dr. Tarek Zaki',
       username: 'tarek.zaki',
-      email: 'tarek.zaki@edupress.edu',
+      email: 'tarek.zaki@learnsphere.edu',
       password_hash: instructorHash,
       role: 'instructor',
       status: 'pending',
@@ -615,5 +618,22 @@ if (isCli) {
   initializeSchema(database);
   seedDatabase(database);
   database.close();
+
+  const uploadDir = getUploadDir();
+  mkdirSync(uploadDir, { recursive: true });
+  const sampleFiles: Record<string, string> = {
+    'Lecture_2_2_Slides.pdf': '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n% Sample Lecture 2.2 Slides\n',
+    'Curriculum_Starter_Kit.zip': 'PK\x05\x06' + '\x00'.repeat(18),
+    'Curriculum_Prototype_Sarah.pdf': '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n% Sample Sarah HCI Prototype Submission\n',
+    'Laila_HCI_Report.pdf': '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n% Sample Laila HCI Report Submission\n',
+    'Lab3_Grid_Sarah.zip': 'PK\x05\x06' + '\x00'.repeat(18),
+  };
+  for (const [name, content] of Object.entries(sampleFiles)) {
+    const filePath = join(uploadDir, name);
+    if (!existsSync(filePath)) {
+      writeFileSync(filePath, content, 'utf8');
+    }
+  }
+
   console.log('SQLite database seeded.');
 }

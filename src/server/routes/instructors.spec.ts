@@ -44,7 +44,7 @@ describe('Instructor Space API routes', () => {
     expect(forbidden.status).toBe(403);
 
     // Dr. Mona owns course 2; Determined-Poitras owns course 1
-    const monaToken = await loginAs('mona.hassan@edupress.edu', 'Instructor123!');
+    const monaToken = await loginAs('mona.hassan@learnsphere.edu', 'Instructor123!');
     const crossOwner = await fetch(`${baseUrl}/api/instructors/courses/1`, {
       headers: { Authorization: `Bearer ${monaToken}` },
     });
@@ -52,7 +52,7 @@ describe('Instructor Space API routes', () => {
   });
 
   it('creates course, module, lesson, attachment, assignment, and assessment', async () => {
-    const token = await loginAs('mona.hassan@edupress.edu', 'Instructor123!');
+    const token = await loginAs('mona.hassan@learnsphere.edu', 'Instructor123!');
 
     const courseRes = await fetch(`${baseUrl}/api/instructors/courses`, {
       method: 'POST',
@@ -141,7 +141,7 @@ describe('Instructor Space API routes', () => {
   });
 
   it('lists pending submissions, grades them with range validation, and monitors progress', async () => {
-    const token = await loginAs('mona.hassan@edupress.edu', 'Instructor123!');
+    const token = await loginAs('mona.hassan@learnsphere.edu', 'Instructor123!');
 
     const dashRes = await fetch(`${baseUrl}/api/instructors/dashboard`, {
       headers: { Authorization: `Bearer ${token}` },
