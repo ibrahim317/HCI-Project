@@ -1,0 +1,105 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Homepage', link: '/' },
+    { label: 'Student Dashboard', link: '/students' },
+    { label: learning()?.course?.title ?? 'Course Learning' },
+    { label: activeLesson()?.title ?? 'Lesson' },
+  ]"
+/>
+
+<section class="learning-section">
+  <div class="learnsphere-container">
+    @if (!auth.isAuthenticated()) {
+      <app-state-card
+        title="Sign in to access course materials"
+        message="You need to be signed in as an enrolled student to open the course player."
+      >
+        <a routerLink="/login" class="btn-primary">Login</a>
+      </app-state-card>
+    } @else if (auth.user()?.role === 'instructor') {
+      <app-state-card
+        title="Signed in as Instructor"
+        message="Edit course modules and materials directly from the Instructor Space."
+      >
+        <a routerLink="/instructors" class="btn-primary">Go to Instructor Space</a>
+      </app-state-card>
+    } @else if (loading()) {
+      <app-state-card message="Loading learning workspace..." />
+    } @else if (errorMessage()) {
+      <app-state-card
+        title="Course Access Unavailable"
+        [message]="errorMessage()"
+        tone="error"
+      >
+        <a [routerLink]="['/courses', courseId()]" class="btn-primary">View Course Details</a>
+        <a routerLink="/students" class="btn-outline">Student Dashboard</a>
+      </app-state-card>
+    } @else if (learning(); as data) {
+      <div class="workspace-grid">
+        <div class="workspace-main">
+          @if (activeView() === 'assignment') {
+            <app-assignment-submit-panel
+              [detail]="assignmentDetail()"
+              [courseTitle]="data.course.title"
+              [loading]="loadingAssignment()"
+              variant="stage"
+              [maxFileSizeMb]="15"
+              (submitted)="onAssignmentSubmitted($event)"
+            />
+          } @else if (activeView() === 'assessment') {
+            <app-assessment-quiz-panel
+              [detail]="assessmentDetail()"
+              [courseTitle]="data.course.title"
+              [loading]="loadingAssessment()"
+              variant="stage"
+              [autoStart]="false"
+              (submitted)="onAssessmentSubmitted($event)"
+            />
+          } @else if (activeLesson(); as lesson) {
+            <app-lesson-player
+              [lesson]="lesson"
+              [moduleLabel]="activeModuleLabel()"
+              [courseInstructorName]="data.course.instructorName"
+              [courseCategoryName]="data.course.categoryName"
+              [toggleLoading]="toggleLoading()"
+              [hasNextLesson]="hasNextLesson()"
+              (toggleComplete)="toggleComplete($event)"
+              (nextLesson)="goToNextLesson()"
+            />
+          } @else {
+            <app-state-card
+              title="No lessons available yet"
+              message="Check back soon or review your course assignments and assessments."
+              headingLevel="h3"
+            />
+          }
+
+          @if (activeLesson(); as lesson) {
+            <app-lesson-tabs
+              [courseId]="data.course.id"
+              [courseDescription]="data.course.description"
+              [lesson]="lesson"
+              [assignments]="data.assignments"
+              [assessments]="data.assessments"
+              [discussions]="discussions()"
+              (discussionsChange)="discussions.set($event)"
+            />
+          }
+        </div>
+
+        <app-curriculum-sidebar
+          [learning]="data"
+          [activeView]="activeView()"
+          [activeLessonId]="activeLesson()?.id ?? null"
+          [selectedAssignmentId]="selectedAssignmentId()"
+          [selectedAssessmentId]="selectedAssessmentId()"
+          [openModuleIds]="openModuleIds()"
+          (toggleModule)="toggleModule($event)"
+          (selectLesson)="selectLesson($event)"
+          (selectAssignment)="selectAssignment($event)"
+          (selectAssessment)="selectAssessment($event)"
+        />
+      </div>
+    }
+  </div>
+</section>

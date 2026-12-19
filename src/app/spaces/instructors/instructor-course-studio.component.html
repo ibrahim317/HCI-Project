@@ -1,0 +1,101 @@
+<div class="studio-grid" [class.single-col]="adminMode">
+  <section class="studio-card card-surface">
+    <div class="studio-heading">
+      <div>
+        <h2>{{ courseId() ? 'Edit Course & Materials' : 'Create Course & Materials' }}</h2>
+        <p>Set up your course, learning materials, assignments, and assessments.</p>
+      </div>
+      @if (courseId() && !adminMode) {
+        <button type="button" class="reset-button" (click)="startNewCourse()">New course</button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="notice success" role="status">{{ successMessage() }}</div>
+    }
+    @if (errorMessage()) {
+      <div class="notice error" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <app-course-metadata-form
+      [form]="courseForm"
+      [categories]="categories()"
+      [instructorOptions]="instructorOptions"
+      [adminMode]="adminMode"
+      [courseId]="courseId()"
+      [savingCourse]="savingCourse()"
+      (saveDraft)="saveCourse('draft')"
+      (publishCourse)="saveCourse('published')"
+    />
+
+    @if (courseId() && courseDetail(); as detail) {
+      <div class="materials-section">
+        <div class="materials-heading">
+          <div>
+            <h3>Modules, Materials, Assignments &amp; Quizzes</h3>
+            <p>{{ detail.course.title }}</p>
+          </div>
+          <div class="material-actions">
+            <button type="button" class="btn-outline-primary" (click)="openForm('module')">+ Add Module</button>
+            <button type="button" class="btn-outline-primary" (click)="openForm('material')">+ Add Material</button>
+            <button type="button" class="btn-outline-primary" (click)="openForm('assignment')">+ Add Assignment</button>
+            <button type="button" class="btn-outline-primary" (click)="openForm('assessment')">+ Add Quiz</button>
+          </div>
+        </div>
+
+        <app-curriculum-resource-forms
+          [activeForm]="activeForm()"
+          [modules]="detail.modules"
+          [moduleForm]="moduleForm"
+          [materialForm]="materialForm"
+          [assignmentForm]="assignmentForm"
+          [assessmentForm]="assessmentForm"
+          [questionControls]="questionControls()"
+          [editingLessonId]="editingLessonId()"
+          [editingLessonAttachments]="editingLessonAttachments()"
+          [editingAssignmentId]="editingAssignmentId()"
+          [editingAssessmentId]="editingAssessmentId()"
+          [selectedFile]="selectedFile()"
+          [savingResource]="savingResource()"
+          (closeForm)="closeForm()"
+          (createModule)="createModule()"
+          (saveMaterial)="saveMaterial()"
+          (saveAssignment)="saveAssignment()"
+          (saveAssessment)="saveAssessment()"
+          (addQuestion)="addQuestion()"
+          (removeQuestion)="removeQuestion($event)"
+          (fileDropped)="onMaterialFileDropped($event)"
+          (fileRejected)="errorMessage.set($event)"
+          (fileChosen)="chooseMaterialFile($event)"
+          (clearSelectedFile)="selectedFile.set(null)"
+          (deleteAttachment)="deleteAttachment($event.id, $event.fileName)"
+        />
+
+        <app-curriculum-resource-list
+          [detail]="detail"
+          [savingResource]="savingResource()"
+          (openForm)="openForm($event.form, $event.moduleId)"
+          (deleteModule)="deleteModule($event)"
+          (editMaterial)="editMaterial($event)"
+          (deleteLesson)="deleteLesson($event)"
+          (editAssignment)="editAssignment($event)"
+          (deleteAssignment)="deleteAssignment($event)"
+          (editAssessment)="editAssessment($event)"
+          (deleteAssessment)="deleteAssessment($event)"
+        />
+      </div>
+    } @else if (courseId() && detailsLoading()) {
+      <div class="loading-note">Loading course materials...</div>
+    }
+  </section>
+
+  @if (!adminMode) {
+    <app-managed-courses-list
+      [courses]="courses"
+      [selectedCourseId]="courseId()"
+      (editCourse)="editCourse($event)"
+      (monitorProgress)="monitorProgress.emit($event)"
+      (deleteCourse)="deleteCourse($event)"
+    />
+  }
+</div>

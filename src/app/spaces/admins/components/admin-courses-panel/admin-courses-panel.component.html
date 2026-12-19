@@ -1,0 +1,96 @@
+<section class="panel-card card-surface">
+  <div class="panel-head">
+    <div>
+      <h2>Course Management</h2>
+      <p>Add, edit, archive, or restore platform courses.</p>
+    </div>
+    <a routerLink="/admins/courses/new" class="btn-primary compact-btn">
+      <i class="pi pi-plus" aria-hidden="true"></i> Add Course
+    </a>
+  </div>
+
+  <form [formGroup]="courseFilterForm" class="toolbar-row compact" aria-label="Filter courses">
+    <div class="search-input-wrap">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        formControlName="search"
+        placeholder="Search courses..."
+        aria-label="Search courses"
+      />
+    </div>
+    <select formControlName="status" aria-label="Filter courses by status">
+      <option value="">All Statuses</option>
+      <option value="published">Active (Published)</option>
+      <option value="draft">Draft</option>
+      <option value="archived">Archived</option>
+    </select>
+  </form>
+
+  @if (coursesLoading()) {
+    <div class="state-row">Loading courses...</div>
+  } @else if (coursesError()) {
+    <div class="inline-alert is-error alert-between" role="alert">
+      <span>{{ coursesError() }}</span>
+      <button type="button" class="link-btn" (click)="loadCourses()">Try again</button>
+    </div>
+  } @else if (courses().length === 0) {
+    <div class="state-row">No courses match the current filter.</div>
+  } @else {
+    <div class="item-list">
+      @for (course of courses(); track course.id) {
+        <article class="list-row">
+          <div class="row-info">
+            <div class="row-title-line">
+              <strong>{{ course.title }}</strong>
+              <p-tag
+                [value]="course.status === 'published' ? 'Active' : (course.status | titlecase)"
+                [severity]="courseStatusSeverity(course.status)"
+              />
+            </div>
+            <span class="row-meta">
+              {{ course.instructorName || ('Instructor #' + course.instructorId) }}
+              &bull; {{ course.studentCount ?? 0 }} {{ (course.studentCount ?? 0) === 1 ? 'Student' : 'Students' }}
+              @if (course.categoryName) {
+                &bull; {{ course.categoryName }}
+              }
+            </span>
+          </div>
+
+          <div class="row-actions">
+            <a [routerLink]="['/admins/courses', course.id, 'edit']" class="pill-btn warn">
+              Edit
+            </a>
+            @if (course.status === 'archived') {
+              <button
+                type="button"
+                class="pill-btn approve"
+                [disabled]="busyCourseId() === course.id"
+                (click)="restoreCourse(course)"
+              >
+                Restore
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="pill-btn neutral"
+                [disabled]="busyCourseId() === course.id"
+                (click)="confirmArchiveCourse(course)"
+              >
+                Archive
+              </button>
+            }
+            <button
+              type="button"
+              class="pill-btn danger"
+              [disabled]="busyCourseId() === course.id"
+              (click)="confirmDeleteCourse(course)"
+            >
+              Delete
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

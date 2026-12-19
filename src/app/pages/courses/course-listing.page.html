@@ -1,0 +1,137 @@
+<app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Courses' }]" />
+
+<section class="courses-page">
+  <div class="learnsphere-container listing-layout">
+    <div class="listing-main">
+      <div class="listing-toolbar">
+        <h1>All Courses</h1>
+
+        <div class="toolbar-controls">
+          <div class="search-box">
+            <input
+              type="search"
+              [formControl]="searchControl"
+              placeholder="Search courses..."
+              aria-label="Search courses"
+            />
+            <i class="pi pi-search" aria-hidden="true"></i>
+          </div>
+
+          <select
+            class="sort-select"
+            [value]="sort()"
+            (change)="onSortChange($any($event.target).value)"
+            aria-label="Sort courses"
+          >
+            <option value="newest">Newest</option>
+            <option value="popular">Most Popular</option>
+            <option value="rating">Highest Rated</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+
+          <div class="view-toggle" role="group" aria-label="Course layout view">
+            <button
+              type="button"
+              [class.is-active]="viewMode() === 'grid'"
+              aria-label="Grid view"
+              (click)="viewMode.set('grid')"
+            >
+              <i class="pi pi-th-large"></i>
+            </button>
+            <button
+              type="button"
+              [class.is-active]="viewMode() === 'list'"
+              aria-label="List view"
+              (click)="viewMode.set('list')"
+            >
+              <i class="pi pi-bars"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div class="active-bar">
+          <span>Showing {{ totalCount() }} matching course(s)</span>
+          <button type="button" class="clear-link" (click)="resetFilters()">Clear All Filters</button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="loading-box">Loading courses...</div>
+      } @else if (errorMessage()) {
+        <div class="error-box">{{ errorMessage() }}</div>
+      } @else if (visibleCourses().length === 0) {
+        <app-state-card
+          title="No Courses Found"
+          message="Try adjusting your search query, category, level, or price filters."
+          headingLevel="h3"
+        >
+          <button type="button" class="btn-primary" (click)="resetFilters()">Reset Filters</button>
+        </app-state-card>
+      } @else {
+        <div
+          class="courses-results"
+          [class.grid-mode]="viewMode() === 'grid'"
+          [class.list-mode]="viewMode() === 'list'"
+        >
+          @for (course of visibleCourses(); track course.id) {
+            <app-course-card [course]="course" [mode]="viewMode()" />
+          }
+        </div>
+
+        @if (totalPages() > 1) {
+          <nav class="pagination" aria-label="Course pages">
+            <button
+              type="button"
+              class="page-btn"
+              [disabled]="page() <= 1"
+              aria-label="Previous page"
+              (click)="goToPage(page() - 1)"
+            >
+              <i class="pi pi-angle-left"></i>
+            </button>
+
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="page-btn"
+                [class.is-active]="p === page()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="page-btn"
+              [disabled]="page() >= totalPages()"
+              aria-label="Next page"
+              (click)="goToPage(page() + 1)"
+            >
+              <i class="pi pi-angle-right"></i>
+            </button>
+          </nav>
+        }
+      }
+    </div>
+
+    <app-course-filters-sidebar
+      [categories]="categories()"
+      [totalCategoryCourses]="totalCategoryCourses()"
+      [selectedCategory]="selectedCategory()"
+      [selectedPrice]="selectedPrice()"
+      [selectedLevel]="selectedLevel()"
+      [minRating]="minRating()"
+      [priceOptions]="priceOptions"
+      [levelOptions]="levelOptions"
+      [ratingOptions]="ratingOptions"
+      (categoryChange)="selectCategory($event)"
+      (priceChange)="selectPrice($event)"
+      (levelChange)="selectLevel($event)"
+      (ratingChange)="selectRating($event)"
+    />
+  </div>
+</section>

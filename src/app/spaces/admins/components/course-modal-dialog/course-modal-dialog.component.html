@@ -1,0 +1,139 @@
+<p-dialog
+  [header]="editingCourse ? 'Edit Course' : 'Add New Course'"
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [draggable]="false"
+  appendTo="body"
+  [style]="{ width: '600px' }"
+>
+  <form [formGroup]="courseForm" (ngSubmit)="saveCourse()" class="modal-form" novalidate>
+    @if (courseFormError()) {
+      <div class="inline-alert is-error" role="alert">{{ courseFormError() }}</div>
+    }
+
+    <div class="field-group">
+      <label for="course-title">Course Title *</label>
+      <input
+        id="course-title"
+        type="text"
+        formControlName="title"
+        placeholder="e.g., Human-Computer Interaction & UX Prototyping"
+        [class.is-invalid]="isInvalid(courseForm.controls.title)"
+      />
+      @if (isInvalid(courseForm.controls.title)) {
+        <span class="field-error">Course title must be at least 3 characters.</span>
+      }
+    </div>
+
+    <div class="field-group">
+      <label for="course-desc">Description</label>
+      <textarea
+        id="course-desc"
+        rows="3"
+        formControlName="description"
+        placeholder="Course objectives, prerequisites, and key topics..."
+      ></textarea>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label for="course-cat">Category</label>
+        <select id="course-cat" formControlName="categoryId">
+          <option [ngValue]="null">Uncategorized</option>
+          @for (cat of categories; track cat.id) {
+            <option [ngValue]="cat.id">{{ cat.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="course-instructor">Instructor *</label>
+        <select
+          id="course-instructor"
+          formControlName="instructorId"
+          [class.is-invalid]="isInvalid(courseForm.controls.instructorId)"
+        >
+          <option [ngValue]="null" disabled>Select an instructor...</option>
+          @for (inst of instructorOptions; track inst.id) {
+            <option [ngValue]="inst.id">{{ inst.name }} ({{ inst.email }})</option>
+          }
+        </select>
+        @if (isInvalid(courseForm.controls.instructorId)) {
+          <span class="field-error">Please select an instructor.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label for="course-level">Course Level</label>
+        <select id="course-level" formControlName="level">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+          <option value="all">All Levels</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="course-weeks">Duration (Weeks) *</label>
+        <input
+          id="course-weeks"
+          type="number"
+          min="1"
+          max="104"
+          formControlName="durationWeeks"
+          [class.is-invalid]="isInvalid(courseForm.controls.durationWeeks)"
+        />
+        @if (isInvalid(courseForm.controls.durationWeeks)) {
+          <span class="field-error">Duration must be between 1 and 104 weeks.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label for="course-price">Price (USD)</label>
+        <input
+          id="course-price"
+          type="number"
+          min="0"
+          max="10000"
+          step="0.01"
+          formControlName="price"
+          [class.is-invalid]="isInvalid(courseForm.controls.price)"
+        />
+        @if (isInvalid(courseForm.controls.price)) {
+          <span class="field-error">Price must be between 0 and 10,000.</span>
+        }
+      </div>
+
+      <div class="field-group">
+        <label for="course-status">Course Status</label>
+        <select id="course-status" formControlName="status">
+          <option value="draft">Draft</option>
+          <option value="published">Published (Active)</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="course-thumb">Thumbnail Image Path or URL (Optional)</label>
+      <input
+        id="course-thumb"
+        type="text"
+        formControlName="thumbnailUrl"
+        placeholder="/assets/course-1.png or https://..."
+      />
+    </div>
+
+    <div class="modal-footer-actions">
+      <button type="button" class="btn-outline compact-btn" (click)="close()">Cancel</button>
+      <button type="submit" class="btn-primary compact-btn" [disabled]="savingCourse()">
+        {{ savingCourse() ? 'Saving...' : editingCourse ? 'Save Changes' : 'Create Course' }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

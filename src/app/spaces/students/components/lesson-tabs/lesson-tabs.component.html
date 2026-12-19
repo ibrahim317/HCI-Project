@@ -1,0 +1,141 @@
+<div class="content-tabs card-surface">
+  <div class="tabs-bar" role="tablist" aria-label="Lesson materials tabs">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'overview'"
+      (click)="activeTab.set('overview')"
+    >
+      Overview &amp; Readings
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'materials'"
+      (click)="activeTab.set('materials')"
+    >
+      Downloadable Materials ({{ lesson.attachments.length }})
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'work'"
+      (click)="activeTab.set('work')"
+    >
+      Assignments &amp; Quizzes
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'qa'"
+      (click)="activeTab.set('qa')"
+    >
+      Q&amp;A Discussion ({{ discussions.length }})
+    </button>
+  </div>
+
+  <div class="tab-panel">
+    @if (activeTab() === 'overview') {
+      <div class="reading-panel">
+        <h3>Lesson Reading &amp; Key Concepts</h3>
+        <p class="reading-body">
+          {{ lesson.content || courseDescription || 'Review the lesson media above and download attached materials for practice.' }}
+        </p>
+      </div>
+    } @else if (activeTab() === 'materials') {
+      <div class="materials-panel">
+        <h3>Course Materials &amp; Attachments</h3>
+        @if (lesson.attachments.length === 0) {
+          <p class="muted-text">No downloadable attachments for this lesson.</p>
+        } @else {
+          <div class="attachment-list">
+            @for (att of lesson.attachments; track att.id) {
+              <div class="attachment-row">
+                <div class="att-info">
+                  <span class="att-icon"><i class="pi pi-file" aria-hidden="true"></i></span>
+                  <div>
+                    <strong>{{ att.fileName }}</strong>
+                    <span>{{ att.fileSizeBytes | fileSize: 'File' }} &bull; {{ att.mimeType }}</span>
+                  </div>
+                </div>
+                <a
+                  [href]="att.fileUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  class="btn-outline att-dl-btn"
+                >
+                  <i class="pi pi-download" aria-hidden="true"></i>
+                  Download
+                </a>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else if (activeTab() === 'work') {
+      <div class="work-panel">
+        <h3>Assignments &amp; Assessments</h3>
+        @if (assignments.length === 0 && assessments.length === 0) {
+          <p class="muted-text">No assignments or quizzes assigned to this course yet.</p>
+        } @else {
+          <div class="work-cards">
+            @for (a of assignments; track a.id) {
+              <div class="work-item-row">
+                <div>
+                  <span class="work-kind">Assignment</span>
+                  <strong>{{ a.title }}</strong>
+                  <span class="work-sub">
+                    Max {{ a.maxPoints }} pts
+                    @if (a.dueDate) {
+                      &bull; Due {{ a.dueDate | date: 'mediumDate' }}
+                    }
+                    @if (a.submissionScore !== null) {
+                      &bull; Score: {{ a.submissionScore }}/{{ a.maxPoints }}
+                    }
+                  </span>
+                </div>
+                <a
+                  routerLink="/students/work"
+                  [queryParams]="{ assignmentId: a.id }"
+                  class="btn-primary work-open-btn"
+                >
+                  {{ a.submissionId ? 'View Submission' : 'Submit Assignment' }}
+                </a>
+              </div>
+            }
+            @for (q of assessments; track q.id) {
+              <div class="work-item-row">
+                <div>
+                  <span class="work-kind is-quiz">Assessment Quiz</span>
+                  <strong>{{ q.title }}</strong>
+                  <span class="work-sub">
+                    {{ q.timeLimitMinutes }} min &bull; Passing {{ q.passingScore }}%
+                    @if (q.latestScore !== null && q.latestMaxScore !== null) {
+                      &bull; Latest: {{ q.latestScore }}/{{ q.latestMaxScore }}
+                    }
+                  </span>
+                </div>
+                <a
+                  routerLink="/students/work"
+                  [queryParams]="{ assessmentId: q.id }"
+                  class="btn-primary work-open-btn"
+                >
+                  {{ q.latestStatus ? 'Retake / Results' : 'Take Quiz' }}
+                </a>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <app-discussion-panel
+        [courseId]="courseId"
+        [lessonId]="lesson.id"
+        [discussions]="discussions"
+        variant="lesson"
+        (discussionsChange)="discussionsChange.emit($event)"
+      />
+    }
+  </div>
+</div>

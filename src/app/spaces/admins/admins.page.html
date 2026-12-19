@@ -1,0 +1,134 @@
+<app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Admin Dashboard' }]" />
+
+<section class="admin-section">
+  <div class="learnsphere-container">
+    @if (!auth.isAuthenticated()) {
+      <app-state-card
+        title="Sign in to access System Administration"
+        message="Manage user approvals, courses, and student course enrollments."
+        headingLevel="h1"
+      >
+        <a routerLink="/login" class="btn-primary">Login</a>
+      </app-state-card>
+    } @else if (auth.user()?.role !== 'admin') {
+      <app-state-card
+        title="Admin access required"
+        [message]="
+          'You are currently signed in as ' +
+          auth.user()?.name +
+          ' (' +
+          (auth.user()?.role | titlecase) +
+          '). Sign out and log in with an administrator account to access this space.'
+        "
+        headingLevel="h1"
+      >
+        <button type="button" class="btn-primary" (click)="switchAccount()">
+          Logout &amp; Switch Account
+        </button>
+      </app-state-card>
+    } @else {
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">Administrator Space</p>
+          <h1>System Administration</h1>
+          <p>Manage user approvals, courses, and student course enrollments.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn-outline" (click)="showCreateUser.set(true)">
+            <i class="pi pi-user-plus" aria-hidden="true"></i> Add New User
+          </button>
+          <button type="button" class="btn-primary" (click)="openCreateCourse()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Add New Course
+          </button>
+        </div>
+      </header>
+
+      @if (dashboardError()) {
+        <div class="inline-alert is-error alert-between" role="alert">
+          <span>{{ dashboardError() }}</span>
+          <button type="button" class="link-btn" (click)="loadDashboard()">Try again</button>
+        </div>
+      }
+
+      <section class="kpi-grid" aria-label="Platform overview">
+        <app-kpi-card
+          label="Total Users"
+          [value]="((stats()?.totalUsers ?? 0) | number) ?? '0'"
+          [subtitle]="
+            (((stats()?.studentsCount ?? 0) | number) ?? '0') +
+            ' Students · ' +
+            (((stats()?.instructorsCount ?? 0) | number) ?? '0') +
+            ' Instructors'
+          "
+          icon="pi-users"
+          valueTone="orange"
+        />
+        <app-kpi-card
+          label="Pending Approvals"
+          [value]="((stats()?.pendingApprovals ?? 0) | number) ?? '0'"
+          subtitle="Awaiting admin review"
+          icon="pi-clock"
+          iconTone="yellow"
+          valueTone="yellow"
+        />
+        <app-kpi-card
+          label="Active Courses"
+          [value]="((stats()?.activeCourses ?? 0) | number) ?? '0'"
+          [subtitle]="
+            (stats()?.draftCourses ?? 0) +
+            ' Draft · ' +
+            (stats()?.archivedCourses ?? 0) +
+            ' Archived'
+          "
+          icon="pi-book"
+          iconTone="blue"
+          valueTone="blue"
+        />
+        <app-kpi-card
+          label="Total Enrollments"
+          [value]="((stats()?.totalEnrollments ?? 0) | number) ?? '0'"
+          subtitle="Across all active terms"
+          icon="pi-check-circle"
+          iconTone="green"
+          valueTone="green"
+        />
+      </section>
+
+      <app-admin-users-panel
+        [refreshTrigger]="usersRefresh()"
+        [currentUserId]="auth.user()?.id ?? null"
+        (addUserClick)="showCreateUser.set(true)"
+        (usersChanged)="onUsersChanged()"
+      />
+
+      <section class="bottom-grid">
+        <app-admin-courses-panel
+          [refreshTrigger]="coursesRefresh()"
+          (coursesChanged)="onCoursesChanged()"
+        />
+
+        <app-admin-enrollments-panel
+          [assignableCourseOptions]="assignableCourseOptions()"
+          [activeStudentOptions]="activeStudentOptions()"
+          [refreshTrigger]="enrollmentsRefresh()"
+          (enrollmentsChanged)="onEnrollmentsChanged()"
+        />
+      </section>
+
+      <app-create-user-dialog
+        [visible]="showCreateUser()"
+        (visibleChange)="showCreateUser.set($event)"
+        (userCreated)="onUserCreated($event)"
+      />
+
+      <app-course-modal-dialog
+        [visible]="showCourseModal()"
+        [editingCourse]="editingCourse()"
+        [categories]="categories()"
+        [instructorOptions]="instructorOptions()"
+        (visibleChange)="showCourseModal.set($event)"
+        (courseSaved)="onCourseSaved($event)"
+      />
+    }
+  </div>
+</section>

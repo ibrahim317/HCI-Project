@@ -1,0 +1,185 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.resource-form {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--light-grey);
+  border-radius: 14px;
+  background: #fafafa;
+  display: grid;
+  gap: 14px;
+}
+
+.resource-form h4 {
+  font-size: 17px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--black);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--black);
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+}
+
+.field input.is-invalid,
+.field select.is-invalid,
+.field textarea.is-invalid {
+  border-color: var(--red);
+}
+
+.field textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--dark-gray);
+  cursor: pointer;
+}
+
+.checkbox-field input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.mini-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 2px dashed var(--grey);
+  border-radius: 10px;
+  background: var(--white);
+  font-size: 14px;
+  color: var(--dark-gray);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.mini-dropzone.is-dragging {
+  border-color: var(--primary);
+  background: #fff8f4;
+}
+
+.dropzone-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.module-action,
+.delete-resource {
+  padding: 5px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--light-grey);
+  background: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.module-action:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.delete-resource {
+  color: #b42318;
+  border-color: #f2b8b5;
+}
+
+.delete-resource:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.existing-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--white);
+  border: 1px solid var(--light-grey);
+  font-size: 14px;
+}
+
+.att-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.att-mini-row a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.reset-button {
+  padding: 8px 14px;
+  border: 1px solid var(--primary);
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

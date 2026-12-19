@@ -330,6 +330,7 @@ export interface LearningAssessmentItem {
   latestStatus: string | null;
   latestScore: number | null;
   latestMaxScore: number | null;
+  attemptsCount?: number;
 }
 
 export interface CourseLearningPayload {
@@ -434,6 +435,7 @@ export interface StudentAssessmentSummary {
   latestStatus: string | null;
   latestScore: number | null;
   latestMaxScore: number | null;
+  attemptsCount?: number;
 }
 
 export interface AssessmentQuestion {

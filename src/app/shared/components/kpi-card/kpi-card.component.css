@@ -1,0 +1,134 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.kpi-card.is-stacked {
+  height: 100%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kpi-label {
+  color: var(--dark-gray);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff2ea;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.kpi-icon.tone-blue {
+  background: #eef6ff;
+  color: var(--blue);
+}
+
+.kpi-icon.tone-green {
+  background: #eff9e9;
+  color: var(--green);
+}
+
+.kpi-icon.tone-orange {
+  background: #fff9eb;
+  color: var(--orange);
+}
+
+.kpi-icon.tone-yellow {
+  background: #fff8e6;
+  color: #c98500;
+}
+
+.kpi-value {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--black);
+}
+
+.kpi-value.value-orange,
+.kpi-value-inline.value-orange {
+  color: var(--primary);
+}
+
+.kpi-value.value-yellow,
+.kpi-value-inline.value-yellow {
+  color: #c98500;
+}
+
+.kpi-value.value-blue,
+.kpi-value-inline.value-blue {
+  color: var(--blue);
+}
+
+.kpi-value.value-green,
+.kpi-value-inline.value-green {
+  color: var(--green);
+}
+
+.kpi-sub {
+  color: var(--dark-gray);
+  font-size: 14px;
+}
+
+/* Inline Layout (Instructor Dashboard) */
+.kpi-card.is-inline {
+  min-height: 150px;
+  height: 100%;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-content: start;
+  column-gap: 14px;
+  row-gap: 8px;
+}
+
+.kpi-card.is-inline .kpi-icon {
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+}
+
+.kpi-card.is-inline .kpi-icon.tone-orange {
+  background: #fff8e8;
+  color: #c98500;
+}
+
+.kpi-label-inline {
+  color: var(--dark-gray);
+  font-size: 14px;
+}
+
+.kpi-value-inline {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 1.1;
+  color: var(--black);
+}
+
+.kpi-sub-inline {
+  grid-column: 2;
+  color: var(--dark-gray);
+  font-size: 13px;
+}

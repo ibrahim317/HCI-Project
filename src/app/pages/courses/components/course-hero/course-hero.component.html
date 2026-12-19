@@ -1,0 +1,95 @@
+<section class="course-hero">
+  <div class="learnsphere-container hero-grid">
+    <div class="hero-left">
+      <div class="hero-top-meta">
+        <span class="cat-badge">{{ detail.course.categoryName }}</span>
+        <span class="by-line">
+          by <strong>{{ detail.course.instructorName }}</strong>
+        </span>
+      </div>
+
+      <h1>{{ detail.course.title }}</h1>
+
+      <div class="hero-stats">
+        <span>
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ detail.course.durationWeeks | durationWeeks }}
+        </span>
+        <span>
+          <i class="pi pi-users" aria-hidden="true"></i>
+          {{ detail.course.studentCount }} {{ detail.course.studentCount === 1 ? 'Student' : 'Students' }}
+        </span>
+        <span class="cap">
+          <i class="pi pi-chart-bar" aria-hidden="true"></i>
+          {{ detail.course.level }}
+        </span>
+        <span>
+          <i class="pi pi-book" aria-hidden="true"></i>
+          {{ detail.course.lessonCount }} Lessons
+        </span>
+        <span>
+          <i class="pi pi-star-fill" aria-hidden="true"></i>
+          {{ detail.course.averageRating }} ({{ detail.course.reviewCount }} Reviews)
+        </span>
+      </div>
+    </div>
+
+    <aside class="enroll-card card-surface">
+      <div class="enroll-cover">
+        <img [src]="coverUrl" [alt]="detail.course.title" />
+      </div>
+
+      <div class="enroll-body">
+        <div class="price-row">
+          <span class="price-value" [class.is-free]="detail.course.price <= 0">
+            {{ detail.course.price | coursePrice }}
+          </span>
+          @if (detail.isEnrolled && detail.enrollment) {
+            <span class="enrolled-pill">
+              <i class="pi pi-check-circle" aria-hidden="true"></i>
+              Enrolled ({{ detail.enrollment.progress }}%)
+            </span>
+          }
+        </div>
+
+        @if (enrollError) {
+          <div class="inline-alert is-error">{{ enrollError }}</div>
+        }
+        @if (enrollSuccess) {
+          <div class="inline-alert is-success">{{ enrollSuccess }}</div>
+        }
+
+        @if (detail.isEnrolled) {
+          <a [routerLink]="['/students/courses', detail.course.id]" class="btn-primary cta-full">
+            Continue Learning
+          </a>
+        } @else if (!auth.isAuthenticated()) {
+          <button type="button" class="btn-primary cta-full" (click)="goToAuth.emit()">
+            Start Now
+          </button>
+        } @else if (auth.user()?.role === 'student') {
+          <button
+            type="button"
+            class="btn-primary cta-full"
+            [disabled]="enrollLoading"
+            (click)="enrollNow.emit(detail.course.id)"
+          >
+            {{ enrollLoading ? 'Enrolling...' : 'Start Now' }}
+          </button>
+        } @else if (auth.user()?.role === 'admin') {
+          <a routerLink="/admins" class="btn-outline cta-full">
+            Manage in Admin Dashboard
+          </a>
+        } @else if (auth.user()?.id === detail.course.instructorId) {
+          <a routerLink="/instructors" class="btn-outline cta-full">
+            Manage in Instructor Space
+          </a>
+        } @else {
+          <div class="inline-alert notice-neutral">
+            Taught by another instructor &mdash; you cannot manage this course.
+          </div>
+        }
+      </div>
+    </aside>
+  </div>
+</section>

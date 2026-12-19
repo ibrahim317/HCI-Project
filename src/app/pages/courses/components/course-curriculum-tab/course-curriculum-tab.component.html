@@ -1,0 +1,80 @@
+<div class="curriculum-panel">
+  <p class="curr-intro">
+    Explore {{ detail.curriculum.length }} modules and {{ detail.course.lessonCount }}
+    lessons designed for {{ detail.course.level }} learners.
+  </p>
+
+  @if (detail.curriculum.length === 0 && detail.ungroupedLessons.length === 0) {
+    <p class="muted-empty">No lessons published in this course yet.</p>
+  } @else {
+    <div class="accordion-list">
+      @for (mod of detail.curriculum; track mod.id) {
+        <div class="accordion-item">
+          <button
+            type="button"
+            class="accordion-header"
+            [attr.aria-expanded]="isModuleOpen(mod.id)"
+            (click)="toggleModule(mod.id)"
+          >
+            <span class="acc-title-wrap">
+              <i
+                class="pi"
+                [class.pi-angle-down]="isModuleOpen(mod.id)"
+                [class.pi-angle-right]="!isModuleOpen(mod.id)"
+                aria-hidden="true"
+              ></i>
+              <strong>{{ mod.title }}</strong>
+            </span>
+            <span class="acc-meta">
+              {{ mod.lessons.length }} Lessons &bull; {{ moduleDuration(mod.lessons) }} Mins
+            </span>
+          </button>
+
+          @if (isModuleOpen(mod.id)) {
+            <div class="accordion-body">
+              @for (lesson of mod.lessons; track lesson.id) {
+                <div class="lesson-row">
+                  <div class="lesson-left">
+                    <i class="pi" [class]="lessonIcon(lesson.materialType)" aria-hidden="true"></i>
+                    <span class="lesson-name">{{ lesson.title }}</span>
+                  </div>
+                  <div class="lesson-right">
+                    @if (lesson.isPreview) {
+                      <span class="preview-pill">Preview</span>
+                    }
+                    <span class="lesson-dur">{{ lesson.durationMinutes }}:00</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (detail.ungroupedLessons.length > 0) {
+        <div class="accordion-item">
+          <div class="accordion-header static-header">
+            <strong>Additional Lessons</strong>
+            <span class="acc-meta">{{ detail.ungroupedLessons.length }} Lessons</span>
+          </div>
+          <div class="accordion-body">
+            @for (lesson of detail.ungroupedLessons; track lesson.id) {
+              <div class="lesson-row">
+                <div class="lesson-left">
+                  <i class="pi" [class]="lessonIcon(lesson.materialType)" aria-hidden="true"></i>
+                  <span class="lesson-name">{{ lesson.title }}</span>
+                </div>
+                <div class="lesson-right">
+                  @if (lesson.isPreview) {
+                    <span class="preview-pill">Preview</span>
+                  }
+                  <span class="lesson-dur">{{ lesson.durationMinutes }}:00</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

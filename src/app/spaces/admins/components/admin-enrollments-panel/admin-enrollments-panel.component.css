@@ -1,0 +1,148 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.panel-card {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel-head h2 {
+  font-size: 24px;
+}
+
+.panel-head p {
+  margin-top: 4px;
+  color: var(--dark-gray);
+  font-size: 15px;
+}
+
+.compact-btn {
+  height: 42px;
+  padding: 8px 18px;
+  font-size: 15px;
+}
+
+.assign-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--white-grey);
+  border: 1px solid var(--light-grey);
+}
+
+.assign-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black);
+}
+
+.assign-submit {
+  align-self: flex-start;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--white-grey);
+  border: 1px solid var(--light-grey);
+}
+
+.row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.row-info strong {
+  font-size: 16px;
+  color: var(--black);
+}
+
+.row-meta {
+  font-size: 14px;
+  color: var(--dark-gray);
+}
+
+.pill-btn.danger {
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--red);
+  background: var(--white);
+  color: #b42318;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pill-btn.danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pill-btn.danger:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--white);
+}
+
+.state-row {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--dark-gray);
+  font-size: 15px;
+}
+
+.alert-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .assign-selects {
+    grid-template-columns: 1fr;
+  }
+}

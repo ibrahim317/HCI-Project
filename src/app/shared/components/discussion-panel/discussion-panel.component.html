@@ -1,0 +1,202 @@
+@if (variant === 'lesson') {
+  <div class="qa-panel">
+    <h3>Lesson Q&amp;A Discussion</h3>
+
+    @if (discussions.length === 0) {
+      <p class="muted-text">No questions for this lesson yet. Ask the first one below!</p>
+    } @else {
+      <div class="qa-list">
+        @for (item of discussions; track item.id) {
+          <article class="qa-item">
+            <div class="qa-head">
+              <div>
+                <strong>{{ item.userName }}</strong>
+                <span class="qa-role">{{ item.userRole }}</span>
+              </div>
+              <div class="qa-meta-actions">
+                <span class="qa-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                @if (canModifyComment(item)) {
+                  <button
+                    type="button"
+                    class="disc-action-btn"
+                    aria-label="Edit comment"
+                    (click)="startEditComment(item)"
+                  >
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="disc-action-btn is-danger"
+                    aria-label="Delete comment"
+                    (click)="deleteComment(item.id)"
+                  >
+                    <i class="pi pi-trash"></i>
+                  </button>
+                }
+              </div>
+            </div>
+            @if (editingCommentId() === item.id) {
+              <div class="disc-edit-box">
+                <textarea
+                  rows="3"
+                  [formControl]="editCommentControl"
+                  aria-label="Edit comment"
+                ></textarea>
+                <div class="disc-edit-actions">
+                  <button
+                    type="button"
+                    class="btn-primary btn-sm"
+                    [disabled]="loading()"
+                    (click)="saveEditComment(item.id)"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-outline btn-sm"
+                    (click)="cancelEditComment()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <p>{{ item.content }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+
+    <form [formGroup]="commentForm" (ngSubmit)="submitComment()" class="qa-form" novalidate>
+      <textarea
+        rows="3"
+        formControlName="content"
+        placeholder="Ask a question about this lesson..."
+        [class.is-invalid]="isInvalid(commentForm.controls.content)"
+      ></textarea>
+      @if (isInvalid(commentForm.controls.content)) {
+        <span class="field-error">Please type your question first.</span>
+      }
+      @if (errorMessage()) {
+        <span class="field-error">{{ errorMessage() }}</span>
+      }
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Posting...' : 'Post Question' }}
+      </button>
+    </form>
+  </div>
+} @else {
+  <section class="discussion-section">
+    <div class="disc-head">
+      <h3>Course Discussion &amp; Comments</h3>
+      <span class="disc-count">
+        {{ discussions.length }} {{ discussions.length === 1 ? 'Comment' : 'Comments' }}
+      </span>
+    </div>
+
+    @if (discussions.length === 0) {
+      <p class="muted-empty">No comments yet! You be the first to comment.</p>
+    } @else {
+      <div class="disc-list">
+        @for (item of discussions; track item.id) {
+          <article class="disc-item card-surface">
+            <div class="disc-item-head">
+              <div class="disc-author">
+                <strong>{{ item.userName }}</strong>
+                <span class="role-badge">{{ item.userRole }}</span>
+              </div>
+              <div class="disc-meta-actions">
+                <span class="disc-date">{{ item.createdAt | date: 'mediumDate' }}</span>
+                @if (canModifyComment(item)) {
+                  <button
+                    type="button"
+                    class="disc-action-btn"
+                    aria-label="Edit comment"
+                    (click)="startEditComment(item)"
+                  >
+                    <i class="pi pi-pencil"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="disc-action-btn is-danger"
+                    aria-label="Delete comment"
+                    (click)="deleteComment(item.id)"
+                  >
+                    <i class="pi pi-trash"></i>
+                  </button>
+                }
+              </div>
+            </div>
+            @if (editingCommentId() === item.id) {
+              <div class="disc-edit-box">
+                <textarea
+                  rows="3"
+                  [formControl]="editCommentControl"
+                  aria-label="Edit comment"
+                ></textarea>
+                <div class="disc-edit-actions">
+                  <button
+                    type="button"
+                    class="btn-primary btn-sm"
+                    [disabled]="loading()"
+                    (click)="saveEditComment(item.id)"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-outline btn-sm"
+                    (click)="cancelEditComment()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <p class="disc-body">{{ item.content }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+
+    <div class="leave-comment-box card-surface">
+      <h4>Leave a comment</h4>
+      <p class="comment-hint">
+        Ask a question about the syllabus or share feedback with classmates and instructors.
+      </p>
+
+      @if (!auth.isAuthenticated()) {
+        <div class="login-prompt">
+          <span>Sign in to post a comment in this course discussion.</span>
+          <a routerLink="/login" class="btn-primary">Login</a>
+        </div>
+      } @else {
+        <form [formGroup]="commentForm" (ngSubmit)="submitComment()" class="comment-form" novalidate>
+          <div class="field-group">
+            <label for="course-comment" class="sr-only">Comment</label>
+            <textarea
+              id="course-comment"
+              rows="4"
+              formControlName="content"
+              placeholder="Comment*"
+              [class.is-invalid]="isInvalid(commentForm.controls.content)"
+            ></textarea>
+            @if (isInvalid(commentForm.controls.content)) {
+              <span class="field-error">Please enter a comment before posting.</span>
+            }
+          </div>
+
+          @if (errorMessage()) {
+            <div class="inline-alert is-error">{{ errorMessage() }}</div>
+          }
+
+          <button type="submit" class="btn-primary" [disabled]="loading()">
+            {{ loading() ? 'Posting...' : 'Post comment' }}
+          </button>
+        </form>
+      }
+    </div>
+  </section>
+}

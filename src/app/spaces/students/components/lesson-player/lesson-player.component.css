@@ -1,0 +1,150 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.player-card {
+  overflow: hidden;
+  background: #141414;
+  color: var(--white);
+  border-color: #242424;
+}
+
+.player-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #1d1d1d;
+  border-bottom: 1px solid #2b2b2b;
+  font-size: 14px;
+}
+
+.module-badge {
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: var(--primary);
+  color: var(--white);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.duration-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--light-grey);
+}
+
+.video-element {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #000000;
+}
+
+.stage-placeholder {
+  min-height: 360px;
+  padding: 40px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  background: radial-gradient(circle at top right, rgba(255, 120, 45, 0.16), transparent 60%), #141414;
+}
+
+.stage-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(255, 120, 45, 0.18);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.stage-placeholder h2 {
+  color: var(--white);
+  font-size: 24px;
+}
+
+.stage-placeholder p {
+  color: var(--grey);
+  font-size: 16px;
+  max-width: 520px;
+}
+
+.stage-link {
+  margin-top: 6px;
+}
+
+.lesson-action-bar {
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.lesson-meta-block h1 {
+  font-size: 26px;
+}
+
+.lesson-meta-block p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--dark-gray);
+}
+
+.lesson-meta-block strong {
+  color: var(--black);
+  font-weight: 500;
+}
+
+.lesson-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.complete-btn {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 24px;
+  border: 2px solid var(--grey);
+  background: var(--white);
+  color: var(--black);
+  font-size: 16px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.complete-btn:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.complete-btn.is-completed {
+  border-color: var(--green);
+  background: #f0fbe9;
+  color: #2c6d0d;
+}
+
+.next-btn {
+  height: 46px;
+  padding: 0 22px;
+  font-size: 16px;
+}

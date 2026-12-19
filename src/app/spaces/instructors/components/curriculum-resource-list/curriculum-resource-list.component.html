@@ -1,0 +1,121 @@
+@if (detail.modules.length || detail.ungroupedLessons.length || detail.assignments.length || detail.assessments.length) {
+  <div class="resource-list">
+    @for (module of detail.modules; track module.id) {
+      <section class="module-block">
+        <div class="module-heading">
+          <h4><i class="pi pi-folder" aria-hidden="true"></i> {{ module.title }}</h4>
+          <div class="module-actions">
+            <button type="button" class="module-action" (click)="openForm.emit({ form: 'assignment', moduleId: module.id })">+ Assignment</button>
+            <button type="button" class="module-action" (click)="openForm.emit({ form: 'assessment', moduleId: module.id })">+ Assessment</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteModule.emit(module)">Delete Module</button>
+          </div>
+        </div>
+
+        @for (lesson of module.lessons; track lesson.id) {
+          <div class="resource-row">
+            <span class="resource-symbol">
+              <i class="pi" [class.pi-play-circle]="lesson.materialType === 'video'" [class.pi-file]="lesson.materialType !== 'video'" aria-hidden="true"></i>
+            </span>
+            <div class="resource-label">
+              <strong>{{ lesson.title }}</strong>
+              <small>
+                {{ lesson.materialType }} &middot; {{ lesson.durationMinutes }} min
+                @if (lesson.attachments.length) {
+                  &middot; {{ lesson.attachments.length }} attachment(s)
+                }
+              </small>
+            </div>
+            @if (lesson.mediaUrl) {
+              <a [href]="lesson.mediaUrl" target="_blank" rel="noopener noreferrer">Open</a>
+            }
+            <button type="button" class="edit-resource" (click)="editMaterial.emit(lesson)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteLesson.emit(lesson)">Delete</button>
+          </div>
+        }
+
+        @for (assignment of assignmentsForModule(module.id); track assignment.id) {
+          <div class="resource-row">
+            <span class="resource-symbol assignment"><i class="pi pi-file-edit" aria-hidden="true"></i></span>
+            <div class="resource-label">
+              <strong>{{ assignment.title }}</strong>
+              <small>
+                Assignment &middot; {{ assignment.maxPoints }} points
+                @if (assignment.dueDate) { &middot; Due {{ assignment.dueDate | date: 'mediumDate' }} }
+              </small>
+            </div>
+            <button type="button" class="edit-resource" (click)="editAssignment.emit(assignment)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteAssignment.emit(assignment)">Delete</button>
+          </div>
+        }
+
+        @for (assessment of assessmentsForModule(module.id); track assessment.id) {
+          <div class="resource-row">
+            <span class="resource-symbol quiz"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+            <div class="resource-label">
+              <strong>{{ assessment.title }}</strong>
+              <small>
+                {{ assessment.questions.length }} questions &middot; {{ assessment.timeLimitMinutes }} min
+                @if (!assessment.published) { &middot; Draft }
+              </small>
+            </div>
+            <button type="button" class="edit-resource" (click)="editAssessment.emit(assessment)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteAssessment.emit(assessment)">Delete</button>
+          </div>
+        }
+
+        @if (!moduleHasResources(module.id)) {
+          <p class="no-module-lessons">No resources in this module yet.</p>
+        }
+      </section>
+    }
+
+    @if (detail.ungroupedLessons.length || assignmentsForModule(null).length || assessmentsForModule(null).length) {
+      <section class="module-block ungrouped-block">
+        <h4><i class="pi pi-folder-open" aria-hidden="true"></i> Course-wide resources</h4>
+        @for (lesson of detail.ungroupedLessons; track lesson.id) {
+          <div class="resource-row">
+            <span class="resource-symbol"><i class="pi pi-file" aria-hidden="true"></i></span>
+            <div class="resource-label">
+              <strong>{{ lesson.title }}</strong>
+              <small>{{ lesson.materialType }} &middot; {{ lesson.durationMinutes }} min</small>
+            </div>
+            <button type="button" class="edit-resource" (click)="editMaterial.emit(lesson)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteLesson.emit(lesson)">Delete</button>
+          </div>
+        }
+        @for (assignment of assignmentsForModule(null); track assignment.id) {
+          <div class="resource-row">
+            <span class="resource-symbol assignment"><i class="pi pi-file-edit" aria-hidden="true"></i></span>
+            <div class="resource-label">
+              <strong>{{ assignment.title }}</strong>
+              <small>
+                Assignment &middot; {{ assignment.maxPoints }} points
+                @if (assignment.dueDate) { &middot; Due {{ assignment.dueDate | date: 'mediumDate' }} }
+              </small>
+            </div>
+            <button type="button" class="edit-resource" (click)="editAssignment.emit(assignment)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteAssignment.emit(assignment)">Delete</button>
+          </div>
+        }
+        @for (assessment of assessmentsForModule(null); track assessment.id) {
+          <div class="resource-row">
+            <span class="resource-symbol quiz"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+            <div class="resource-label">
+              <strong>{{ assessment.title }}</strong>
+              <small>
+                {{ assessment.questions.length }} questions &middot; {{ assessment.timeLimitMinutes }} min
+                @if (!assessment.published) { &middot; Draft }
+              </small>
+            </div>
+            <button type="button" class="edit-resource" (click)="editAssessment.emit(assessment)">Edit</button>
+            <button type="button" class="delete-resource" [disabled]="savingResource" (click)="deleteAssessment.emit(assessment)">Delete</button>
+          </div>
+        }
+      </section>
+    }
+  </div>
+} @else {
+  <div class="resource-empty">
+    No materials added yet. Create a module, lesson, assignment, or assessment to get started.
+  </div>
+}

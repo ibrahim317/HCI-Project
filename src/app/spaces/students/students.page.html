@@ -1,0 +1,162 @@
+<app-breadcrumb [items]="[{ label: 'Homepage', link: '/' }, { label: 'Student Dashboard' }]" />
+
+<section class="dashboard-section">
+  <div class="learnsphere-container">
+    @if (!auth.isAuthenticated()) {
+      <app-state-card
+        title="Sign in to access your Student Dashboard"
+        message="View your enrolled courses, completion progress, grades, and upcoming deadlines."
+      >
+        <a routerLink="/login" class="btn-primary">Login</a>
+      </app-state-card>
+    } @else if (auth.user()?.role === 'instructor') {
+      <app-state-card
+        title="Signed in as Instructor"
+        message="Your account is registered as an instructor. Switch to a student account or visit the Instructor Space."
+      >
+        <a routerLink="/instructors" class="btn-primary">Go to Instructor Space</a>
+        <a routerLink="/courses" class="btn-outline">Browse Courses</a>
+      </app-state-card>
+    } @else if (loading()) {
+      <app-state-card message="Loading your dashboard..." />
+    } @else if (errorMessage()) {
+      <app-state-card
+        title="Unable to load dashboard"
+        [message]="errorMessage()"
+        tone="error"
+      >
+        <button type="button" class="btn-primary" (click)="loadDashboard()">Retry</button>
+      </app-state-card>
+    } @else if (dashboard(); as data) {
+      <div class="welcome-header">
+        <div>
+          <h1>Welcome back, {{ auth.user()?.name }}</h1>
+          <p>Track your enrolled courses, grades, and upcoming deadlines.</p>
+        </div>
+        <div class="header-cta">
+          <button type="button" class="btn-outline" (click)="selectTab('assignments')">Assignments</button>
+          <button type="button" class="btn-outline" (click)="selectTab('quizzes')">Quizzes</button>
+          <a routerLink="/courses" class="btn-primary">Browse Courses</a>
+        </div>
+      </div>
+
+      <div class="kpi-grid student-kpis">
+        <app-kpi-card
+          label="Enrolled Courses"
+          [value]="data.kpis.enrolledCount"
+          [subtitle]="data.kpis.inProgressCount + ' active this semester'"
+          icon="pi-book"
+        />
+        <app-kpi-card
+          label="In Progress"
+          [value]="data.kpis.inProgressCount"
+          [subtitle]="avgCompletion() + '% avg. completion'"
+          icon="pi-clock"
+          iconTone="blue"
+        />
+        <app-kpi-card
+          label="Completed Courses"
+          [value]="data.kpis.completedCount"
+          [subtitle]="data.kpis.completedCount + ' certificates earned'"
+          icon="pi-check-circle"
+          iconTone="green"
+        />
+        <app-kpi-card
+          label="Overall GPA / Grade"
+          [value]="data.kpis.averageGrade !== null ? data.kpis.averageGrade + '%' : '—'"
+          [subtitle]="letterGradeSubtitle(data.kpis.averageGrade)"
+          icon="pi-star-fill"
+          iconTone="orange"
+        />
+      </div>
+
+      <div class="filter-tabs" role="tablist" aria-label="Course filter">
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'all'"
+          (click)="selectTab('all')"
+        >
+          All Courses ({{ data.enrolledCourses.length }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'in_progress'"
+          (click)="selectTab('in_progress')"
+        >
+          In Progress ({{ data.kpis.inProgressCount }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'completed'"
+          (click)="selectTab('completed')"
+        >
+          Completed ({{ data.kpis.completedCount }})
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'assignments'"
+          (click)="selectTab('assignments')"
+        >
+          Assignments
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'quizzes'"
+          (click)="selectTab('quizzes')"
+        >
+          Quizzes
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.is-active]="activeTab() === 'grades'"
+          (click)="selectTab('grades')"
+        >
+          Grades Report
+        </button>
+      </div>
+
+      @if (activeTab() === 'assignments' || activeTab() === 'quizzes' || activeTab() === 'grades') {
+        <app-student-work-tabs
+          [activeTab]="activeTab() === 'assignments' ? 'assignments' : activeTab() === 'quizzes' ? 'quizzes' : 'grades'"
+          [workLoading]="workLoading()"
+          [assignmentsList]="assignmentsList()"
+          [assessmentsList]="assessmentsList()"
+          [gradesLoading]="gradesLoading()"
+          [gradesPayload]="gradesPayload()"
+        />
+      } @else {
+        <div class="section-block">
+          <h2 class="block-title">My Enrolled Courses</h2>
+
+          @if (filteredCourses().length === 0) {
+            <div class="empty-courses card-surface">
+              <p>No courses match this filter yet.</p>
+              <a routerLink="/courses" class="btn-primary">Explore Catalog</a>
+            </div>
+          } @else {
+            <div class="enrolled-grid">
+              @for (course of filteredCourses(); track course.id) {
+                <app-enrolled-course-card
+                  [course]="course"
+                  [coverUrl]="getCourseCover(course)"
+                />
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <app-student-activity-panels
+        [upcomingDeadlines]="data.upcomingDeadlines"
+        [recentGrades]="data.recentGrades"
+        (selectTab)="selectTab($event)"
+      />
+    }
+  </div>
+</section>

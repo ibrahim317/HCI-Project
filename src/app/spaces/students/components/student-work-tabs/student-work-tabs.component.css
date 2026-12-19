@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.grades-report {
+  padding: 28px;
+  margin-bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.report-head h2 {
+  font-size: 24px;
+}
+
+.overall-badge,
+.grade-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: #fff2ea;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.grades-course-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.grade-course-block {
+  border: 1px solid var(--light-grey);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gc-head h3 {
+  font-size: 19px;
+}
+
+.gc-head span {
+  font-size: 14px;
+  color: var(--dark-gray);
+}
+
+.gc-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--white-grey);
+  padding-top: 10px;
+}
+
+.gc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--dark-gray);
+}
+
+.gc-row i {
+  color: var(--primary);
+  margin-right: 6px;
+}
+
+.muted-note {
+  color: var(--dark-gray);
+  font-size: 16px;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grade-row {
+  padding: 14px 16px;
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gr-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gr-course {
+  display: block;
+  font-size: 14px;
+  color: var(--dark-gray);
+  margin-top: 2px;
+}
+
+.gr-feedback {
+  font-size: 14px;
+  color: var(--dark-gray);
+  line-height: 1.5;
+}
+
+.work-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compact-btn {
+  padding: 6px 14px;
+  font-size: 14px;
+}

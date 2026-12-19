@@ -1,0 +1,86 @@
+<section class="panel-card card-surface">
+  <div class="panel-head">
+    <div>
+      <h2>Assign Students to Courses</h2>
+      <p>Manage student enrollment and access to course materials.</p>
+    </div>
+  </div>
+
+  <form [formGroup]="assignForm" (ngSubmit)="assignStudent()" class="assign-form" novalidate>
+    <div class="assign-selects">
+      <div class="field-group">
+        <label for="assign-course">Course (Active Only)</label>
+        <p-select
+          inputId="assign-course"
+          formControlName="courseId"
+          [options]="assignableCourseOptions"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          filterPlaceholder="Search active courses..."
+          placeholder="Select a course..."
+          appendTo="body"
+        />
+      </div>
+
+      <div class="field-group">
+        <label for="assign-student">Active Student</label>
+        <p-select
+          inputId="assign-student"
+          formControlName="studentId"
+          [options]="activeStudentOptions"
+          optionLabel="label"
+          optionValue="value"
+          [filter]="true"
+          filterBy="label"
+          filterPlaceholder="Search students..."
+          placeholder="Select a student..."
+          appendTo="body"
+        />
+      </div>
+    </div>
+
+    @if (assignForm.touched && assignForm.invalid) {
+      <span class="field-error">Please select both a course and an active student.</span>
+    }
+
+    <button type="submit" class="btn-primary compact-btn assign-submit" [disabled]="assigning()">
+      <i class="pi pi-user-plus" aria-hidden="true"></i>
+      {{ assigning() ? 'Assigning...' : 'Assign Student' }}
+    </button>
+  </form>
+
+  @if (enrollmentsLoading()) {
+    <div class="state-row">Loading enrollments...</div>
+  } @else if (enrollmentsError()) {
+    <div class="inline-alert is-error alert-between" role="alert">
+      <span>{{ enrollmentsError() }}</span>
+      <button type="button" class="link-btn" (click)="loadEnrollments()">Try again</button>
+    </div>
+  } @else if (enrollments().length === 0) {
+    <div class="state-row">No students assigned to this course yet.</div>
+  } @else {
+    <div class="item-list">
+      @for (enrollment of enrollments(); track enrollment.courseId + '-' + enrollment.studentId) {
+        <article class="list-row">
+          <div class="row-info">
+            <strong>{{ enrollment.studentName }}</strong>
+            <span class="row-meta">
+              Enrolled {{ enrollment.enrolledAt | date: 'MMM dd, yyyy' }}
+              &bull; {{ enrollment.progress >= 100 ? 'Completed' : 'Full Access (' + enrollment.progress + '%)' }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="pill-btn danger"
+            [disabled]="removingEnrollmentKey() === enrollment.courseId + '-' + enrollment.studentId"
+            (click)="confirmRemoveStudent(enrollment)"
+          >
+            Remove
+          </button>
+        </article>
+      }
+    </div>
+  }
+</section>

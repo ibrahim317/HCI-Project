@@ -1,0 +1,123 @@
+<form [formGroup]="form" class="course-form" (ngSubmit)="saveDraft.emit()" novalidate>
+  <div class="field full-field">
+    <label for="studio-course-title">Course title *</label>
+    <input
+      id="studio-course-title"
+      type="text"
+      formControlName="title"
+      placeholder="e.g., Human-Computer Interaction & UX Prototyping"
+      [class.is-invalid]="isInvalid(form.controls['title'])"
+    />
+    @if (isInvalid(form.controls['title'])) {
+      <span class="field-error">Course title must be at least 3 characters.</span>
+    }
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="studio-course-category">Category *</label>
+      <select
+        id="studio-course-category"
+        formControlName="categoryId"
+        [class.is-invalid]="isInvalid(form.controls['categoryId'])"
+      >
+        <option [ngValue]="null" disabled>Select a category</option>
+        @for (category of categories; track category.id) {
+          <option [ngValue]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      @if (isInvalid(form.controls['categoryId'])) {
+        <span class="field-error">Please select a category.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="studio-course-level">Difficulty level *</label>
+      <select id="studio-course-level" formControlName="level">
+        <option value="beginner">Beginner</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="advanced">Advanced</option>
+        <option value="all">All levels</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field full-field">
+    <label for="studio-course-desc">Course description *</label>
+    <textarea
+      id="studio-course-desc"
+      rows="3"
+      formControlName="description"
+      placeholder="Describe learning objectives, prerequisites, and outcomes..."
+      [class.is-invalid]="isInvalid(form.controls['description'])"
+    ></textarea>
+    @if (isInvalid(form.controls['description'])) {
+      <span class="field-error">Please enter a course description.</span>
+    }
+  </div>
+
+  <div class="field-row compact-fields">
+    <div class="field">
+      <label for="studio-course-weeks">Duration (weeks) *</label>
+      <input
+        id="studio-course-weeks"
+        type="number"
+        min="1"
+        max="104"
+        formControlName="durationWeeks"
+        [class.is-invalid]="isInvalid(form.controls['durationWeeks'])"
+      />
+      @if (isInvalid(form.controls['durationWeeks'])) {
+        <span class="field-error">Must be 1–104 weeks.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="studio-course-price">Price (USD) *</label>
+      <input
+        id="studio-course-price"
+        type="number"
+        min="0"
+        max="10000"
+        step="0.01"
+        formControlName="price"
+        [class.is-invalid]="isInvalid(form.controls['price'])"
+      />
+      @if (isInvalid(form.controls['price'])) {
+        <span class="field-error">Must be between 0 and 10,000.</span>
+      }
+    </div>
+  </div>
+
+  <div class="field-row">
+    @if (adminMode) {
+      <div class="field">
+        <label for="studio-course-instructor">Instructor *</label>
+        <select id="studio-course-instructor" formControlName="instructorId">
+          <option [ngValue]="null" disabled>Select an instructor</option>
+          @for (inst of instructorOptions; track inst.id) {
+            <option [ngValue]="inst.id">{{ inst.name }} ({{ inst.email }})</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="field" [class.full-field]="!adminMode">
+      <label for="studio-course-thumb">Thumbnail Image Path or URL (Optional)</label>
+      <input
+        id="studio-course-thumb"
+        type="text"
+        formControlName="thumbnailUrl"
+        placeholder="/assets/course-1.png or https://..."
+      />
+    </div>
+  </div>
+
+  <div class="course-actions">
+    <button type="submit" class="btn-outline-primary" [disabled]="savingCourse">
+      {{ savingCourse ? 'Saving...' : 'Save Draft' }}
+    </button>
+    <button type="button" class="btn-primary" [disabled]="savingCourse" (click)="publishCourse.emit()">
+      {{ savingCourse ? 'Saving...' : (courseId ? 'Save & Publish' : 'Publish Course') }}
+    </button>
+  </div>
+</form>

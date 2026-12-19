@@ -1,0 +1,209 @@
+<!-- Hero Banner -->
+<section class="hero-banner">
+  <img
+    src="/assets/hero-watermark.png"
+    alt=""
+    aria-hidden="true"
+    class="hero-watermark"
+  />
+  <div class="learnsphere-container hero-inner">
+    <div class="hero-content">
+      <h1>Build Skills With<br />Online Course</h1>
+      <p>
+        Access interactive lectures, downloadable materials, assignments, and graded
+        assessments inside a unified E-Learning Management System.
+      </p>
+      <div class="hero-cta-row">
+        <a routerLink="/courses" class="btn-primary">Explore Courses</a>
+        @if (auth.user(); as currentUser) {
+          <a [routerLink]="auth.getDashboardRoute(currentUser.role)" class="btn-outline">
+            Go to Dashboard
+          </a>
+        } @else {
+          <a routerLink="/login" class="btn-outline">Login</a>
+        }
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <img
+        src="/assets/hero-student.png"
+        alt="Student holding notebooks ready to learn"
+        class="hero-student"
+      />
+    </div>
+  </div>
+</section>
+
+<!-- Top Categories -->
+<section class="page-section">
+  <div class="learnsphere-container">
+    <div class="section-header">
+      <div>
+        <h2>Top Categories</h2>
+        <p>Explore our popular learning categories</p>
+      </div>
+      <a routerLink="/courses" class="btn-outline">All Categories</a>
+    </div>
+
+    @if (loading()) {
+      <div class="categories-grid">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="category-card skeleton-card"></div>
+        }
+      </div>
+    } @else {
+      <div class="categories-grid">
+        @for (cat of data()?.categories ?? []; track cat.id) {
+          <a
+            routerLink="/courses"
+            [queryParams]="{ category: cat.slug }"
+            class="category-card"
+          >
+            <span class="cat-icon">
+              <i class="pi" [class]="iconClass(cat)"></i>
+            </span>
+            <h3>{{ cat.name }}</h3>
+            <p>{{ cat.courseCount }} {{ cat.courseCount === 1 ? 'Course' : 'Courses' }}</p>
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Featured Courses -->
+<section class="page-section">
+  <div class="learnsphere-container">
+    <div class="section-header">
+      <div>
+        <h2>Featured Courses</h2>
+        <p>Explore our popular courses across student, instructor, and design tracks</p>
+      </div>
+      <a routerLink="/courses" class="btn-outline">All Courses</a>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="inline-alert api-warning">{{ errorMessage() }}</div>
+    }
+
+    <div class="courses-grid">
+      @for (course of data()?.featuredCourses ?? []; track course.id) {
+        <app-course-card [course]="course" mode="grid" />
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Platform Stats Strip -->
+<section class="page-section">
+  <div class="learnsphere-container stats-grid">
+    <div class="stat-box">
+      <strong>{{ data()?.stats?.totalStudents ?? 0 }}+</strong>
+      <span>Active Students</span>
+    </div>
+    <div class="stat-box">
+      <strong>{{ data()?.stats?.totalCourses ?? 0 }}</strong>
+      <span>Published Courses</span>
+    </div>
+    <div class="stat-box">
+      <strong>{{ data()?.stats?.totalInstructors ?? 0 }}</strong>
+      <span>Instructors</span>
+    </div>
+    <div class="stat-box">
+      <strong>{{ data()?.stats?.satisfactionRate ?? 100 }}%</strong>
+      <span>Satisfaction Rate</span>
+    </div>
+  </div>
+</section>
+
+<!-- Grow Your Skill Section -->
+<section class="page-section">
+  <div class="learnsphere-container grow-grid">
+    <div class="grow-media">
+      <img
+        src="/assets/grow-skill.svg"
+        alt="Students collaborating on LearnSphere LMS"
+        width="644"
+        height="469"
+      />
+    </div>
+    <div class="grow-content">
+      <h2>Grow Your Skill<br />With LearnSphere LMS</h2>
+      <p>
+        Built for Students, Instructors, and Administrators with dedicated tools for course
+        delivery, assessments, and progress tracking.
+      </p>
+      <ul class="check-list">
+        <li><i class="pi pi-check"></i> Access lectures, readings &amp; multimedia content</li>
+        <li><i class="pi pi-check"></i> Submit assignments &amp; take timed assessments</li>
+        <li><i class="pi pi-check"></i> Real-time grades &amp; completion tracking</li>
+        <li><i class="pi pi-check"></i> Instructor course builder &amp; admin management</li>
+      </ul>
+      <a routerLink="/courses" class="btn-primary">Explore Courses</a>
+    </div>
+  </div>
+</section>
+
+<!-- Student Feedbacks -->
+<section class="page-section">
+  <div class="learnsphere-container">
+    <div class="section-header center-header">
+      <div>
+        <h2>Student Feedbacks</h2>
+        <p>What students say about our courses</p>
+      </div>
+    </div>
+
+    <div class="reviews-grid">
+      @for (rev of data()?.recentReviews ?? []; track rev.id) {
+        <article class="review-card card-surface">
+          <span class="quote-mark" aria-hidden="true">&ldquo;</span>
+          <p class="review-text">{{ rev.comment }}</p>
+          <div class="review-stars" [attr.aria-label]="rev.rating + ' out of 5 stars'">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+              <i
+                class="pi"
+                [class.pi-star-fill]="star <= rev.rating"
+                [class.pi-star]="star > rev.rating"
+              ></i>
+            }
+          </div>
+          <div class="review-author">
+            <strong>{{ rev.studentName }}</strong>
+            <span>{{ rev.courseTitle }}</span>
+          </div>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Academy CTA Banner -->
+<section class="page-section">
+  <div class="learnsphere-container">
+    <div class="cta-banner">
+      <div class="cta-left">
+        <span class="cta-badge"><i class="pi pi-graduation-cap"></i></span>
+        <div>
+          <h3>Let&rsquo;s Start With LearnSphere LMS</h3>
+          <p>Join as a student to learn or register as an instructor to teach.</p>
+        </div>
+      </div>
+      <div class="cta-actions">
+        @if (auth.user(); as currentUser) {
+          <a [routerLink]="auth.getDashboardRoute(currentUser.role)" class="btn-primary">
+            Go to Dashboard
+          </a>
+        } @else {
+          <a routerLink="/register" [queryParams]="{ role: 'student' }" class="btn-outline-primary">
+            I&rsquo;m A Student
+          </a>
+          <a routerLink="/register" [queryParams]="{ role: 'instructor' }" class="btn-primary">
+            Become An Instructor
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</section>

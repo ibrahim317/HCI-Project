@@ -1,0 +1,44 @@
+<article class="enrolled-card card-surface">
+  <div class="ec-cover">
+    <img [src]="coverUrl" [alt]="course.title" loading="lazy" />
+    <span class="cat-badge">{{ course.categoryName }}</span>
+  </div>
+
+  <div class="ec-body">
+    <div class="ec-top">
+      <p class="ec-instructor">
+        by <strong>{{ course.instructorName }}</strong>
+      </p>
+      <h3>{{ course.title }}</h3>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-labels">
+        <span>{{ course.progress }}% Complete</span>
+        <span class="grade-tag">
+          Grade:
+          @if (course.averageGrade !== null) {
+            {{ course.averageGrade }}% ({{ course.averageGrade | gradeLetter }})
+          } @else {
+            Pending
+          }
+        </span>
+      </div>
+      <p-progressbar
+        [value]="course.progress"
+        [showValue]="false"
+        [class.is-complete]="course.status === 'completed'"
+      />
+    </div>
+
+    <div class="ec-footer">
+      <p-tag
+        [value]="course.status === 'completed' ? 'Completed' : 'In Progress'"
+        [severity]="course.status === 'completed' ? 'success' : 'info'"
+      />
+      <a [routerLink]="['/students/courses', course.id]" class="btn-primary ec-btn">
+        {{ course.status === 'completed' ? 'Review Course' : 'Continue Learning' }}
+      </a>
+    </div>
+  </div>
+</article>

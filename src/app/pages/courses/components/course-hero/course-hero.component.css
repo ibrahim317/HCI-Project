@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.course-hero {
+  background: var(--black);
+  color: var(--white);
+  padding: 50px 0;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 36px;
+  align-items: start;
+  position: relative;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.hero-top-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.cat-badge {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--dark-gray);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.by-line {
+  color: var(--grey);
+  font-size: 16px;
+}
+
+.by-line strong {
+  color: var(--white);
+  font-weight: 500;
+}
+
+.hero-left h1 {
+  color: var(--white);
+  font-size: 36px;
+  line-height: 1.2;
+}
+
+.hero-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+  color: var(--light-grey);
+  font-size: 15px;
+}
+
+.hero-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-stats i {
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.hero-stats .cap {
+  text-transform: capitalize;
+}
+
+.enroll-card {
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  margin-bottom: -140px;
+  position: relative;
+  z-index: 10;
+}
+
+.enroll-cover {
+  width: 100%;
+  aspect-ratio: 410 / 250;
+  background: var(--white-grey);
+}
+
+.enroll-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.enroll-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.price-value {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.price-value.is-free {
+  color: var(--green);
+}
+
+.enrolled-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #f0fbe9;
+  color: #2c6d0d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cta-full {
+  width: 100%;
+}
+
+.notice-neutral {
+  background: var(--white-grey);
+  border: 1px solid var(--light-grey);
+  color: var(--dark-gray);
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .enroll-card {
+    margin-bottom: 0;
+  }
+}

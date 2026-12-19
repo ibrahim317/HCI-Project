@@ -1,0 +1,220 @@
+<div class="panel-shell card-surface" [class.is-stage]="variant === 'stage'">
+  @if (loading) {
+    <div class="empty-panel">
+      {{ variant === 'stage' ? 'Loading assignment...' : 'Loading assignment details...' }}
+    </div>
+  } @else if (detail; as ad) {
+    @if (variant === 'stage') {
+      <div class="head-row">
+        <span class="module-badge">Assignment</span>
+        <p-tag
+          [value]="
+            ad.submission?.status === 'graded'
+              ? ad.submission!.score + ' / ' + ad.assignment.maxPoints
+              : ad.submission?.status === 'submitted'
+                ? 'Submitted'
+                : 'Pending'
+          "
+          [severity]="
+            ad.submission?.status === 'graded'
+              ? 'success'
+              : ad.submission?.status === 'submitted'
+                ? 'info'
+                : 'warn'
+          "
+        />
+      </div>
+      <h1 class="stage-title">{{ ad.assignment.title }}</h1>
+      <p class="meta-line">
+        {{ courseTitle || ad.assignment.courseTitle }}
+        @if (ad.assignment.dueDate) {
+          &bull; Due {{ ad.assignment.dueDate | date: 'mediumDate' }}
+        }
+        &bull; Max Score: {{ ad.assignment.maxPoints }} pts
+      </p>
+    } @else {
+      <div class="head-row">
+        <span class="section-label">Assignment Submission</span>
+        <p-tag
+          [value]="
+            ad.submission?.status === 'graded'
+              ? 'Graded'
+              : ad.submission?.status === 'submitted'
+                ? 'Submitted'
+                : 'Pending Submission'
+          "
+          [severity]="
+            ad.submission?.status === 'graded'
+              ? 'success'
+              : ad.submission?.status === 'submitted'
+                ? 'info'
+                : 'warn'
+          "
+        />
+      </div>
+      <h2 class="card-title">{{ ad.assignment.title }}</h2>
+      <p class="meta-line">
+        {{ ad.assignment.courseTitle || courseTitle }}
+        @if (ad.assignment.dueDate) {
+          &bull; Due {{ ad.assignment.dueDate | date: 'mediumDate' }}
+        }
+        &bull; Max Points: {{ ad.assignment.maxPoints }} pts &bull; Allowed:
+        {{ ad.assignment.allowedFileTypes }}
+      </p>
+    }
+
+    <div class="instructions-box">
+      <h3>Instructions</h3>
+      <p>
+        {{
+          ad.assignment.instructions ||
+            (variant === 'stage' ? '' : 'Upload your deliverable or submit notes below.')
+        }}
+      </p>
+    </div>
+
+    @if (ad.submission; as sub) {
+      <div class="submission-banner" [class.is-graded]="sub.status === 'graded'">
+        <div class="sub-banner-head">
+          <strong>
+            @if (variant === 'stage') {
+              {{
+                sub.status === 'graded'
+                  ? 'Your assignment got ' + sub.score + ' out of ' + ad.assignment.maxPoints
+                  : 'Submitted — Waiting for Instructor Review'
+              }}
+            } @else {
+              {{ sub.status === 'graded' ? 'Graded Submission' : 'Latest Submission Received' }}
+            }
+          </strong>
+          <span>{{ sub.submittedAt | date: 'medium' }}</span>
+        </div>
+
+        @if (sub.fileName) {
+          <div class="sub-file-row">
+            <i class="pi pi-paperclip" aria-hidden="true"></i>
+            @if (sub.fileUrl) {
+              <a [href]="sub.fileUrl" target="_blank" rel="noopener noreferrer" class="sub-file-link">
+                {{ sub.fileName }}
+              </a>
+            } @else {
+              <span>{{ sub.fileName }}</span>
+            }
+          </div>
+        }
+
+        @if (variant === 'card' && sub.score !== null) {
+          <p class="sub-score">
+            Score: <strong>{{ sub.score }} / {{ ad.assignment.maxPoints }}</strong>
+          </p>
+        }
+
+        @if (sub.feedback) {
+          <p class="sub-feedback">
+            <strong>{{ variant === 'stage' ? 'Instructor feedback:' : 'Instructor Feedback:' }}</strong>
+            {{ sub.feedback }}
+          </p>
+        }
+      </div>
+    }
+
+    <form
+      [formGroup]="assignmentForm"
+      (ngSubmit)="submit(ad.assignment.id)"
+      class="assign-form"
+      [class.is-stage-form]="variant === 'stage'"
+      novalidate
+    >
+      <div
+        class="dropzone"
+        [class.is-clickable]="variant === 'stage'"
+        appFileDropzone
+        [allowedExtensions]="ad.assignment.allowedFileTypes"
+        [maxFileSizeMb]="maxFileSizeMb"
+        (fileDropped)="onFileDropped($event)"
+        (fileRejected)="onFileRejected($event)"
+        (click)="variant === 'stage' ? fileInput.click() : null"
+      >
+        <input
+          #fileInput
+          type="file"
+          hidden
+          [accept]="acceptExtensions(ad.assignment.allowedFileTypes)"
+          (change)="onFilePicked($event, ad.assignment.allowedFileTypes)"
+        />
+        <span class="drop-icon"><i class="pi pi-cloud-upload" aria-hidden="true"></i></span>
+        <strong>
+          {{
+            variant === 'stage'
+              ? 'Drag & drop your file here, or click to browse'
+              : 'Drag & drop your assignment file here'
+          }}
+        </strong>
+        <span class="drop-sub">
+          Allowed: {{ ad.assignment.allowedFileTypes.toUpperCase() }} (Max {{ maxFileSizeMb }} MB)
+        </span>
+        @if (variant === 'card') {
+          <button
+            type="button"
+            class="btn-outline choose-btn"
+            (click)="$event.stopPropagation(); fileInput.click()"
+          >
+            Choose File
+          </button>
+        }
+      </div>
+
+      @if (selectedFile(); as file) {
+        <div class="file-chip">
+          <span class="file-chip-name">
+            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            {{ file.name }} ({{ file.size | fileSize }})
+          </span>
+          <button type="button" class="remove-file-btn" (click)="clearSelectedFile()">
+            Remove
+          </button>
+        </div>
+      }
+
+      <div class="field-group">
+        <label [attr.for]="variant === 'stage' ? 'stage-assign-notes' : 'card-assign-notes'">
+          {{ variant === 'stage' ? 'Submission Notes (optional)' : 'Submission Comments / Notes' }}
+        </label>
+        <textarea
+          [id]="variant === 'stage' ? 'stage-assign-notes' : 'card-assign-notes'"
+          rows="3"
+          formControlName="submissionText"
+          [placeholder]="
+            variant === 'stage'
+              ? 'Add notes or links for your instructor...'
+              : 'Add submission comments or notes for the instructor...'
+          "
+        ></textarea>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="inline-alert is-error" role="alert">{{ errorMessage() }}</div>
+      }
+      @if (successMessage()) {
+        <div class="inline-alert is-success" role="status">{{ successMessage() }}</div>
+      }
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [class.submit-full]="variant === 'card'"
+        [disabled]="submitting()"
+      >
+        {{
+          submitting()
+            ? variant === 'stage'
+              ? 'Uploading...'
+              : 'Submitting...'
+            : ad.submission
+              ? 'Resubmit Assignment'
+              : 'Submit Assignment'
+        }}
+      </button>
+    </form>
+  }
+</div>

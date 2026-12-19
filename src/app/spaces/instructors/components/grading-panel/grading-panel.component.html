@@ -1,0 +1,191 @@
+<section class="grading-panel">
+  <form [formGroup]="gradingFilterForm" class="grading-toolbar" (ngSubmit)="loadSubmissions()">
+    <label class="grading-select">
+      <span>Course</span>
+      <select formControlName="courseId">
+        <option value="all">All courses</option>
+        @for (course of courses; track course.id) {
+          <option [value]="course.id">{{ course.title }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="grading-select">
+      <span>Type</span>
+      <select formControlName="type">
+        <option value="assignment">Assignments (Uploads)</option>
+        <option value="assessment">Quizzes (Manual Review)</option>
+        <option value="all">All Types</option>
+      </select>
+    </label>
+
+    <label class="grading-select">
+      <span>Filter</span>
+      <select formControlName="status">
+        <option value="pending">Pending Grading ({{ pendingCount }})</option>
+        <option value="all">All submissions</option>
+        <option value="graded">Graded</option>
+      </select>
+    </label>
+
+    <label class="grading-search">
+      <span class="sr-only">Search student or assignment</span>
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        formControlName="search"
+        placeholder="Search student by name..."
+      />
+      <button type="submit" aria-label="Search">Search</button>
+    </label>
+  </form>
+
+  @if (submissionError()) {
+    <div class="inline-error" role="alert">{{ submissionError() }}</div>
+  }
+
+  @if (submissionsLoading()) {
+    <div class="loading-note">Loading submissions...</div>
+  } @else if (submissions().length === 0) {
+    <div class="empty-state card-surface">
+      <span><i class="pi pi-check-circle" aria-hidden="true"></i></span>
+      <h3>Nothing to review</h3>
+      <p>There are no submissions matching these filters.</p>
+    </div>
+  } @else {
+    <div class="grading-columns">
+      <section class="submission-queue card-surface">
+        <div class="queue-heading">
+          <h2>Student Submissions &amp; Course Progress</h2>
+          <p>{{ pendingCount }} pending grading</p>
+        </div>
+        <div class="queue-items">
+          @for (submission of submissions(); track submission.submissionType + '-' + submission.id) {
+            <button
+              type="button"
+              class="queue-item"
+              [class.selected]="selectedSubmissionId() === submission.id && selectedSubmissionType() === submission.submissionType"
+              (click)="selectSubmission(submission)"
+            >
+              <span class="queue-student">
+                <strong>{{ submission.studentName }}</strong>
+                <small>{{ submission.itemTitle }}</small>
+              </span>
+              <span class="queue-progress">Progress: {{ submission.studentProgress }}%</span>
+              <p-tag
+                [value]="submission.score !== null ? submission.score + ' / ' + submission.maxScore : 'Pending'"
+                [severity]="submission.status === 'graded' ? 'success' : 'warn'"
+              />
+              <span class="queue-action">{{ submission.status === 'graded' ? 'View' : 'Grade' }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="grade-detail card-surface">
+        @if (selectedSubmission; as submission) {
+          <div class="grade-detail-heading">
+            <h2>{{ submission.status === 'graded' ? 'Graded Submission' : 'Grade Submission' }}</h2>
+            <p-tag [value]="submission.submissionType" severity="info" />
+          </div>
+
+          <div class="student-submission-meta">
+            <strong>Student: {{ submission.studentName }} (ID: {{ submission.studentId }})</strong>
+            <span>
+              Submitted: {{ submission.submittedAt | date: 'mediumDate' }}
+              &middot; {{ submission.courseTitle }}
+              &middot; Progress: {{ submission.studentProgress }}%
+            </span>
+            <span>{{ submission.studentEmail }}</span>
+          </div>
+
+          @if (submission.fileUrl) {
+            <a
+              class="submission-download"
+              [href]="submission.fileUrl"
+              [attr.download]="submission.fileName || 'submission'"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span><i class="pi pi-paperclip" aria-hidden="true"></i> {{ submission.fileName || 'Submitted file' }}</span>
+              <span>Download <i class="pi pi-download" aria-hidden="true"></i></span>
+            </a>
+          }
+          @if (submission.submissionText) {
+            <div class="submitted-response">
+              <strong>Student response</strong>
+              <p>{{ submission.submissionText }}</p>
+            </div>
+          }
+          @if (submission.answersJson) {
+            <details class="submitted-response">
+              <summary>View submitted answers</summary>
+              <pre>{{ submission.answersJson }}</pre>
+            </details>
+          }
+
+          <form [formGroup]="gradeForm" class="grade-form" (ngSubmit)="saveGrade(submission)" novalidate>
+            <div class="field-group">
+              <label for="grade-score">Score (Out Of {{ submission.maxScore }}) *</label>
+              <div class="score-input-wrap">
+                <input
+                  id="grade-score"
+                  type="number"
+                  min="0"
+                  [max]="submission.maxScore"
+                  step="0.5"
+                  formControlName="score"
+                  [class.is-invalid]="isInvalid(gradeForm.controls.score)"
+                />
+                <span>/ {{ submission.maxScore }}</span>
+              </div>
+              @if (isInvalid(gradeForm.controls.score)) {
+                <span class="field-error">
+                  Enter a score between 0 and {{ submission.maxScore }}.
+                </span>
+              }
+            </div>
+
+            <div class="field-group">
+              <label for="grade-feedback">Instructor Feedback</label>
+              <textarea
+                id="grade-feedback"
+                rows="4"
+                formControlName="feedback"
+                placeholder="Share clear, constructive feedback with the student..."
+                [class.is-invalid]="isInvalid(gradeForm.controls.feedback)"
+              ></textarea>
+              @if (isInvalid(gradeForm.controls.feedback)) {
+                <span class="field-error">Feedback cannot exceed 4,000 characters.</span>
+              }
+            </div>
+
+            @if (gradeError()) {
+              <p class="inline-error" role="alert">{{ gradeError() }}</p>
+            }
+
+            <div class="grade-form-actions">
+              <button type="submit" class="btn-primary" [disabled]="gradeSaving()">
+                {{ gradeSaving() ? 'Saving...' : (submission.status === 'graded' ? 'Update Grade' : 'Save & Publish Grade') }}
+              </button>
+              <button
+                type="button"
+                class="btn-outline-primary"
+                [disabled]="submissions().length < 2"
+                (click)="selectNextSubmission()"
+              >
+                Next Student <i class="pi pi-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="grade-empty">
+            <i class="pi pi-file-edit" aria-hidden="true"></i>
+            <h3>Select a submission</h3>
+            <p>Choose a student from the list to review their work and enter a grade.</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</section>

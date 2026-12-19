@@ -1,0 +1,141 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.content-tabs {
+  overflow: hidden;
+}
+
+.tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--light-grey);
+}
+
+.tab-btn {
+  padding: 16px 10px;
+  border: none;
+  border-right: 1px solid var(--light-grey);
+  background: var(--white);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--black);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tab-btn:last-child {
+  border-right: none;
+}
+
+.tab-btn.is-active {
+  background: var(--white-grey);
+  color: var(--primary);
+}
+
+.tab-panel {
+  padding: 26px;
+  background: var(--white-grey);
+}
+
+.reading-panel,
+.materials-panel,
+.work-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tab-panel h3 {
+  font-size: 20px;
+}
+
+.reading-body,
+.muted-text {
+  color: var(--dark-gray);
+  font-size: 16px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.attachment-list,
+.work-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attachment-row,
+.work-item-row {
+  background: var(--white);
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.att-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.att-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff2ea;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.att-info strong,
+.work-item-row strong {
+  display: block;
+  font-size: 16px;
+  color: var(--black);
+}
+
+.att-info span,
+.work-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--dark-gray);
+}
+
+.att-dl-btn,
+.work-open-btn {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.work-kind {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #fff2ea;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.work-kind.is-quiz {
+  background: #eef6ff;
+  color: var(--blue);
+}
+
+@media (max-width: 700px) {
+  .tabs-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

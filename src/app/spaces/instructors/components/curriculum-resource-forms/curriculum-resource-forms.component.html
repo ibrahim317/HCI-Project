@@ -1,0 +1,235 @@
+@if (activeForm === 'module') {
+  <form [formGroup]="moduleForm" class="resource-form" (ngSubmit)="createModule.emit()" novalidate>
+    <h4>Add course module</h4>
+    <div class="field">
+      <label for="mod-title">Module title *</label>
+      <input
+        id="mod-title"
+        type="text"
+        formControlName="title"
+        [class.is-invalid]="isInvalid(moduleForm.controls['title'])"
+      />
+      @if (isInvalid(moduleForm.controls['title'])) {
+        <span class="field-error">Module title must be at least 2 characters.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="mod-desc">Description</label>
+      <textarea id="mod-desc" rows="2" formControlName="description"></textarea>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="reset-button" (click)="closeForm.emit()">Cancel</button>
+      <button type="submit" class="btn-primary" [disabled]="savingResource">Save module</button>
+    </div>
+  </form>
+}
+
+@if (activeForm === 'material') {
+  <form [formGroup]="materialForm" class="resource-form" (ngSubmit)="saveMaterial.emit()" novalidate>
+    <h4>{{ editingLessonId ? 'Edit learning material' : 'Add learning material' }}</h4>
+    <div class="field-row">
+      <div class="field">
+        <label for="mat-title">Material title *</label>
+        <input
+          id="mat-title"
+          type="text"
+          formControlName="title"
+          [class.is-invalid]="isInvalid(materialForm.controls['title'])"
+        />
+        @if (isInvalid(materialForm.controls['title'])) {
+          <span class="field-error">Material title must be at least 2 characters.</span>
+        }
+      </div>
+      <div class="field">
+        <label for="mat-type">Type *</label>
+        <select id="mat-type" formControlName="materialType">
+          <option value="video">Video</option>
+          <option value="reading">Reading</option>
+          <option value="multimedia">Multimedia</option>
+          <option value="attachment">Attachment</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="mat-mod">Module</label>
+      <select id="mat-mod" formControlName="moduleId">
+        <option [ngValue]="null">Ungrouped</option>
+        @for (module of modules; track module.id) {
+          <option [ngValue]="module.id">{{ module.title }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="mat-content">Learning content</label>
+      <textarea
+        id="mat-content"
+        rows="3"
+        formControlName="content"
+        placeholder="Lesson text, notes, or a short description"
+      ></textarea>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="mat-url">Media URL</label>
+        <input id="mat-url" type="text" formControlName="mediaUrl" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label for="mat-dur">Duration (minutes)</label>
+        <input
+          id="mat-dur"
+          type="number"
+          min="0"
+          max="600"
+          formControlName="durationMinutes"
+          [class.is-invalid]="isInvalid(materialForm.controls['durationMinutes'])"
+        />
+        @if (isInvalid(materialForm.controls['durationMinutes'])) {
+          <span class="field-error">Duration must be 0–600 minutes.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label>{{ editingLessonId ? 'Attach additional file to lesson' : 'Upload material file (Optional)' }}</label>
+      <div
+        class="mini-dropzone"
+        appFileDropzone
+        [maxFileSizeMb]="25"
+        (fileDropped)="fileDropped.emit($event)"
+        (fileRejected)="fileRejected.emit($event)"
+      >
+        <input #materialFileInput type="file" hidden (change)="fileChosen.emit($event)" />
+        <span>
+          @if (selectedFile; as file) {
+            <i class="pi pi-check-circle" aria-hidden="true"></i> {{ file.name }}
+          } @else {
+            Drag &amp; drop a file here or choose from device (Max 25 MB)
+          }
+        </span>
+        <div class="dropzone-btns">
+          <button type="button" class="module-action" (click)="materialFileInput.click()">
+            Choose File
+          </button>
+          @if (selectedFile) {
+            <button type="button" class="delete-resource" (click)="clearSelectedFile.emit()">
+              Clear
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (editingLessonAttachments.length > 0) {
+      <div class="existing-attachments">
+        <strong>Current Attachments</strong>
+        @for (att of editingLessonAttachments; track att.id) {
+          <div class="att-mini-row">
+            <a [href]="att.fileUrl" target="_blank" rel="noopener noreferrer">
+              <i class="pi pi-paperclip" aria-hidden="true"></i> {{ att.fileName }}
+            </a>
+            <button
+              type="button"
+              class="delete-resource"
+              [disabled]="savingResource"
+              (click)="deleteAttachment.emit({ id: att.id, fileName: att.fileName })"
+            >
+              Remove
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <label class="checkbox-field">
+      <input type="checkbox" formControlName="isPreview" />
+      Make this lesson available as a course preview
+    </label>
+
+    <div class="form-actions">
+      <button type="button" class="reset-button" (click)="closeForm.emit()">Cancel</button>
+      <button type="submit" class="btn-primary" [disabled]="savingResource">
+        {{ editingLessonId ? 'Save changes' : 'Add material' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (activeForm === 'assignment') {
+  <form [formGroup]="assignmentForm" class="resource-form" (ngSubmit)="saveAssignment.emit()" novalidate>
+    <h4>{{ editingAssignmentId ? 'Edit assignment' : 'Add assignment' }}</h4>
+    <div class="field">
+      <label for="asgn-title">Assignment title *</label>
+      <input
+        id="asgn-title"
+        type="text"
+        formControlName="title"
+        [class.is-invalid]="isInvalid(assignmentForm.controls['title'])"
+      />
+      @if (isInvalid(assignmentForm.controls['title'])) {
+        <span class="field-error">Assignment title must be at least 2 characters.</span>
+      }
+    </div>
+    <div class="field">
+      <label for="asgn-inst">Instructions</label>
+      <textarea id="asgn-inst" rows="3" formControlName="instructions"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="asgn-mod">Module</label>
+        <select id="asgn-mod" formControlName="moduleId">
+          <option [ngValue]="null">Course-wide</option>
+          @for (module of modules; track module.id) {
+            <option [ngValue]="module.id">{{ module.title }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="asgn-due">Due date</label>
+        <input id="asgn-due" type="date" formControlName="dueDate" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="asgn-pts">Maximum points *</label>
+        <input
+          id="asgn-pts"
+          type="number"
+          min="1"
+          max="1000"
+          formControlName="maxPoints"
+          [class.is-invalid]="isInvalid(assignmentForm.controls['maxPoints'])"
+        />
+        @if (isInvalid(assignmentForm.controls['maxPoints'])) {
+          <span class="field-error">Points must be 1–1000.</span>
+        }
+      </div>
+      <div class="field">
+        <label for="asgn-types">Allowed file types</label>
+        <input id="asgn-types" type="text" formControlName="allowedFileTypes" placeholder="pdf,zip,docx" />
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="reset-button" (click)="closeForm.emit()">Cancel</button>
+      <button type="submit" class="btn-primary" [disabled]="savingResource">
+        {{ editingAssignmentId ? 'Save assignment' : 'Create assignment' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (activeForm === 'assessment') {
+  <app-assessment-builder-form
+    [form]="assessmentForm"
+    [modules]="modules"
+    [questionControls]="questionControls"
+    [editingAssessmentId]="editingAssessmentId"
+    [savingResource]="savingResource"
+    (submitForm)="saveAssessment.emit()"
+    (cancel)="closeForm.emit()"
+    (addQuestion)="addQuestion.emit()"
+    (removeQuestion)="removeQuestion.emit($event)"
+  />
+}

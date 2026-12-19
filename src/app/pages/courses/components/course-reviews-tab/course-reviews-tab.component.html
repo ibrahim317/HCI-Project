@@ -1,0 +1,94 @@
+<div class="reviews-panel">
+  <div class="rating-summary">
+    <div class="rating-big">
+      <strong>{{ reviewsPayload?.averageRating ?? detail.course.averageRating }}</strong>
+      <div class="stars-row" aria-label="Average rating">
+        @for (star of starLevels; track star) {
+          <i
+            class="pi"
+            [class.pi-star-fill]="star <= Math.round(reviewsPayload?.averageRating ?? detail.course.averageRating)"
+            [class.pi-star]="star > Math.round(reviewsPayload?.averageRating ?? detail.course.averageRating)"
+            aria-hidden="true"
+          ></i>
+        }
+      </div>
+      <span>based on {{ reviewsPayload?.totalReviews ?? detail.course.reviewCount }} ratings</span>
+    </div>
+
+    <div class="rating-bars">
+      @for (star of [5, 4, 3, 2, 1]; track star) {
+        <div class="bar-row">
+          <span class="bar-label">{{ star }} <i class="pi pi-star-fill" aria-hidden="true"></i></span>
+          <div class="bar-track">
+            <div class="bar-fill" [style.width.%]="ratingPercent(star)"></div>
+          </div>
+          <span class="bar-pct">{{ ratingPercent(star) }}%</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (detail.isEnrolled) {
+    <form [formGroup]="reviewForm" (ngSubmit)="submitReview(detail.course.id)" class="review-form card-surface">
+      <h4>Rate this course</h4>
+      <div class="star-picker" role="group" aria-label="Choose star rating">
+        @for (star of starLevels; track star) {
+          <button
+            type="button"
+            class="star-btn"
+            [class.is-selected]="reviewForm.controls.rating.value >= star"
+            (click)="reviewForm.controls.rating.setValue(star)"
+            [attr.aria-label]="star + ' stars'"
+          >
+            <i class="pi pi-star-fill"></i>
+          </button>
+        }
+        <span class="rating-chosen">{{ reviewForm.controls.rating.value }} / 5</span>
+      </div>
+      <textarea
+        rows="3"
+        formControlName="comment"
+        placeholder="Share your experience with this course..."
+      ></textarea>
+      @if (reviewError()) {
+        <div class="inline-alert is-error">{{ reviewError() }}</div>
+      }
+      @if (reviewSuccess()) {
+        <div class="inline-alert is-success">{{ reviewSuccess() }}</div>
+      }
+      <button type="submit" class="btn-primary" [disabled]="reviewLoading()">
+        {{ reviewLoading() ? 'Saving...' : 'Submit Review' }}
+      </button>
+    </form>
+  } @else {
+    <p class="muted-empty">Enroll in this course to submit a rating and review.</p>
+  }
+
+  <div class="reviews-list">
+    @if ((reviewsPayload?.reviews ?? detail.reviews).length === 0) {
+      <p class="muted-empty">No student reviews yet.</p>
+    } @else {
+      @for (rev of reviewsPayload?.reviews ?? detail.reviews; track rev.id) {
+        <article class="review-card">
+          <div class="review-head">
+            <div>
+              <strong>{{ rev.studentName }}</strong>
+              <span class="review-date">{{ rev.createdAt | date: 'mediumDate' }}</span>
+            </div>
+            <div class="stars-row small">
+              @for (star of starLevels; track star) {
+                <i
+                  class="pi"
+                  [class.pi-star-fill]="star <= rev.rating"
+                  [class.pi-star]="star > rev.rating"
+                  aria-hidden="true"
+                ></i>
+              }
+            </div>
+          </div>
+          <p class="review-comment">{{ rev.comment }}</p>
+        </article>
+      }
+    }
+  </div>
+</div>

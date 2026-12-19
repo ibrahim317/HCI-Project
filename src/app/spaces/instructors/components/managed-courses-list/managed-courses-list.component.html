@@ -1,0 +1,47 @@
+<section class="managed-card card-surface">
+  <div class="managed-heading">
+    <div>
+      <h2>My Managed Courses</h2>
+      <p>Course activity and student completion at a glance.</p>
+    </div>
+    <span>{{ courses.length }} total</span>
+  </div>
+
+  @if (courses.length === 0) {
+    <div class="managed-empty">
+      <i class="pi pi-book" aria-hidden="true"></i>
+      <p>Your created courses will appear here.</p>
+    </div>
+  } @else {
+    <div class="managed-list">
+      @for (course of courses; track course.id) {
+        <article class="managed-course" [class.selected]="selectedCourseId === course.id">
+          <div class="managed-title">
+            <h3>{{ course.title }}</h3>
+            <p-tag
+              [value]="course.pendingCount ? course.pendingCount + ' Pending' : 'All Graded'"
+              [severity]="course.pendingCount ? 'warn' : 'success'"
+            />
+          </div>
+          <p>
+            {{ course.studentCount }} {{ course.studentCount === 1 ? 'Student' : 'Students' }} <span>&middot;</span>
+            Avg. Completion: {{ course.averageProgress }}%
+            <span>&middot;</span> {{ course.status }}
+          </p>
+          <p-progressbar [value]="course.averageProgress" [showValue]="false" />
+          <div class="managed-actions">
+            <button type="button" class="btn-outline-primary" (click)="editCourse.emit(course.id)">
+              Edit Materials
+            </button>
+            <button type="button" class="btn-primary" (click)="monitorProgress.emit(course.id)">
+              Monitor Progress
+            </button>
+            <button type="button" class="delete-course-btn" (click)="deleteCourse.emit(course)">
+              <i class="pi pi-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

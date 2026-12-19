@@ -1,0 +1,131 @@
+<form [formGroup]="form" class="resource-form" (ngSubmit)="submitForm.emit()" novalidate>
+  <h4>{{ editingAssessmentId ? 'Edit Quiz' : 'Add Quiz' }}</h4>
+  <div class="field">
+    <label for="quiz-title">Quiz title *</label>
+    <input
+      id="quiz-title"
+      type="text"
+      formControlName="title"
+      [class.is-invalid]="isInvalid(form.controls['title'])"
+    />
+    @if (isInvalid(form.controls['title'])) {
+      <span class="field-error">Quiz title must be at least 2 characters.</span>
+    }
+  </div>
+  <div class="field">
+    <label for="quiz-desc">Description</label>
+    <textarea id="quiz-desc" rows="2" formControlName="description"></textarea>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="quiz-mod">Module</label>
+      <select id="quiz-mod" formControlName="moduleId">
+        <option [ngValue]="null">Course-wide</option>
+        @for (module of modules; track module.id) {
+          <option [ngValue]="module.id">{{ module.title }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="quiz-due">Due date</label>
+      <input id="quiz-due" type="date" formControlName="dueDate" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="quiz-limit">Time limit (minutes) *</label>
+      <input
+        id="quiz-limit"
+        type="number"
+        min="1"
+        max="360"
+        formControlName="timeLimitMinutes"
+        [class.is-invalid]="isInvalid(form.controls['timeLimitMinutes'])"
+      />
+    </div>
+    <div class="field">
+      <label for="quiz-pass">Passing score (%) *</label>
+      <input
+        id="quiz-pass"
+        type="number"
+        min="0"
+        max="100"
+        formControlName="passingScore"
+        [class.is-invalid]="isInvalid(form.controls['passingScore'])"
+      />
+    </div>
+  </div>
+
+  <div formArrayName="questions" class="questions-array">
+    @for (qCtrl of questionControls; track $index; let index = $index) {
+      <div [formGroupName]="index" class="question-fields">
+        <div class="question-heading">
+          <h5>Question {{ index + 1 }}</h5>
+          @if (questionControls.length > 1) {
+            <button type="button" class="remove-question" (click)="removeQuestion.emit(index)">
+              Remove
+            </button>
+          }
+        </div>
+
+        <div class="field">
+          <label>Question prompt *</label>
+          <textarea
+            rows="2"
+            formControlName="prompt"
+            [class.is-invalid]="isInvalid(qCtrl.controls['prompt'])"
+          ></textarea>
+          @if (isInvalid(qCtrl.controls['prompt'])) {
+            <span class="field-error">Prompt must be at least 2 characters.</span>
+          }
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Question type</label>
+            <select formControlName="questionType">
+              <option value="mcq">Multiple choice</option>
+              <option value="true_false">True / False</option>
+              <option value="short_answer">Short answer</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Points</label>
+            <input type="number" min="1" max="100" formControlName="points" />
+          </div>
+        </div>
+
+        @if (qCtrl.controls['questionType'].value === 'mcq') {
+          <div class="field">
+            <label>Options (comma separated) *</label>
+            <input
+              type="text"
+              formControlName="options"
+              placeholder="Option A, Option B, Option C"
+            />
+          </div>
+        }
+
+        <div class="field">
+          <label>Correct answer *</label>
+          <input
+            type="text"
+            formControlName="correctAnswer"
+            [class.is-invalid]="isInvalid(qCtrl.controls['correctAnswer'])"
+          />
+          @if (isInvalid(qCtrl.controls['correctAnswer'])) {
+            <span class="field-error">Correct answer is required.</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <button type="button" class="add-question" (click)="addQuestion.emit()">+ Add Question</button>
+  <div class="form-actions">
+    <button type="button" class="reset-button" (click)="cancel.emit()">Cancel</button>
+    <button type="submit" class="btn-primary" [disabled]="savingResource">
+      {{ editingAssessmentId ? 'Save Quiz' : 'Create Quiz' }}
+    </button>
+  </div>
+</form>

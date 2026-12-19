@@ -1,0 +1,155 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bottom-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.panel-card {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2 {
+  font-size: 22px;
+}
+
+.panel-link-btn {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--primary);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.panel-link-btn:hover {
+  text-decoration: underline;
+}
+
+.muted-note {
+  color: var(--dark-gray);
+  font-size: 16px;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deadline-row,
+.grade-row {
+  padding: 14px 16px;
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s ease;
+}
+
+.deadline-row:hover {
+  border-color: var(--primary);
+}
+
+.dl-info,
+.gr-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dl-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.type-pill {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #fff2ea;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.type-pill.is-quiz {
+  background: #eef6ff;
+  color: var(--blue);
+}
+
+.dl-course,
+.gr-course {
+  display: block;
+  font-size: 14px;
+  color: var(--dark-gray);
+  margin-top: 2px;
+}
+
+.dl-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--dark-gray);
+}
+
+.dl-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dl-due i {
+  color: var(--primary);
+  font-size: 13px;
+}
+
+.dl-pts {
+  font-weight: 600;
+  color: var(--black);
+}
+
+.gr-score {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #f0fbe9;
+  color: #2c6d0d;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gr-feedback {
+  font-size: 14px;
+  color: var(--dark-gray);
+  line-height: 1.5;
+}
+
+@media (max-width: 1024px) {
+  .bottom-panels {
+    grid-template-columns: 1fr;
+  }
+}

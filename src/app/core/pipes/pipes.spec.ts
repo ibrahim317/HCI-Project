@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CoursePricePipe } from './course-price.pipe';
 import { DurationWeeksPipe } from './duration-weeks.pipe';
+import { FileSizePipe } from './file-size.pipe';
 import { GradeLetterPipe } from './grade-letter.pipe';
 
 describe('CoursePricePipe', () => {
@@ -42,5 +43,21 @@ describe('GradeLetterPipe', () => {
     expect(pipe.transform(72)).toBe('C');
     expect(pipe.transform(64)).toBe('D');
     expect(pipe.transform(45)).toBe('F');
+  });
+});
+
+describe('FileSizePipe', () => {
+  const pipe = new FileSizePipe();
+
+  it('formats zero or missing values using default or custom fallback', () => {
+    expect(pipe.transform(0)).toBe('0 B');
+    expect(pipe.transform(null)).toBe('0 B');
+    expect(pipe.transform(undefined, 'File')).toBe('File');
+  });
+
+  it('formats bytes, kilobytes, and megabytes cleanly', () => {
+    expect(pipe.transform(512)).toBe('512 B');
+    expect(pipe.transform(2048)).toBe('2 KB');
+    expect(pipe.transform(1572864)).toBe('1.5 MB');
   });
 });

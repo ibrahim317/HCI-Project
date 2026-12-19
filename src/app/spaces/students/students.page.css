@@ -1,0 +1,95 @@
+.dashboard-section {
+  padding: 50px 0 60px;
+}
+
+.welcome-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.welcome-header h1 {
+  font-size: 36px;
+}
+
+.welcome-header p {
+  margin-top: 8px;
+  color: var(--dark-gray);
+  font-size: 18px;
+}
+
+.header-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.student-kpis {
+  margin-bottom: 36px;
+}
+
+.filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.filter-pill {
+  padding: 10px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--light-grey);
+  background: var(--white);
+  color: var(--dark-gray);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.filter-pill.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--white);
+}
+
+.section-block {
+  margin-bottom: 40px;
+}
+
+.block-title {
+  font-size: 26px;
+  margin-bottom: 20px;
+}
+
+.empty-courses {
+  padding: 36px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--dark-gray);
+}
+
+.enrolled-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+@media (max-width: 1024px) {
+  .enrolled-grid {
+    grid-template-columns: 1fr;
+  }
+}

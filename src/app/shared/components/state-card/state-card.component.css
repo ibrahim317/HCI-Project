@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+
+.state-card {
+  padding: 48px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--dark-gray);
+}
+
+.state-card h1,
+.state-card h2,
+.state-card h3 {
+  color: var(--black);
+}
+
+.state-card.is-error p {
+  color: #b42318;
+}
+
+.state-icon {
+  font-size: 32px;
+  color: var(--primary);
+}
+
+.state-card.is-error .state-icon {
+  color: var(--red);
+}
+
+.state-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.state-actions:empty {
+  display: none;
+}

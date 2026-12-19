@@ -65,6 +65,110 @@
   --p-inputtext-padding-x: 12px;
   --p-inputtext-padding-y: 8px;
   --p-inputtext-border-radius: 8px;
+
+  /* ProgressBar */
+  --p-progressbar-height: 10px;
+  --p-progressbar-background: #eaeaea;
+  --p-progressbar-border-radius: 999px;
+  --p-progressbar-value-background: #ff782d;
+  --p-progressbar-label-color: #ffffff;
+  --p-progressbar-label-font-size: 12px;
+  --p-progressbar-label-font-weight: 600;
+
+  /* Tag */
+  --p-tag-font-size: 13px;
+  --p-tag-font-weight: 600;
+  --p-tag-padding: 4px 12px;
+  --p-tag-border-radius: 999px;
+  --p-tag-rounded-border-radius: 999px;
+  --p-tag-gap: 5px;
+  --p-tag-icon-size: 13px;
+  --p-tag-primary-background: #fff2ea;
+  --p-tag-primary-color: #f8620e;
+  --p-tag-success-background: #eff9e9;
+  --p-tag-success-color: #2c6d0d;
+  --p-tag-info-background: #eef6ff;
+  --p-tag-info-color: #1a5fa0;
+  --p-tag-warn-background: #fff8e6;
+  --p-tag-warn-color: #9e6c00;
+  --p-tag-danger-background: #fff1f1;
+  --p-tag-danger-color: #b42318;
+  --p-tag-secondary-background: #f5f5f5;
+  --p-tag-secondary-color: #555555;
+  --p-tag-contrast-background: #000000;
+  --p-tag-contrast-color: #ffffff;
+
+  /* Toast */
+  --p-toast-width: min(380px, calc(100vw - 32px));
+  --p-toast-border-width: 1px;
+  --p-toast-border-radius: 14px;
+  --p-toast-blur: 0px;
+  --p-toast-content-padding: 14px 16px;
+  --p-toast-content-gap: 12px;
+  --p-toast-text-gap: 3px;
+  --p-toast-icon-size: 18px;
+  --p-toast-icon-margin: 2px 0 0 0;
+  --p-toast-summary-font-size: 15px;
+  --p-toast-summary-font-weight: 700;
+  --p-toast-detail-font-size: 14px;
+  --p-toast-detail-font-weight: 400;
+  --p-toast-close-button-width: 28px;
+  --p-toast-close-button-height: 28px;
+  --p-toast-close-button-border-radius: 50%;
+  --p-toast-close-icon-size: 14px;
+  --p-toast-normal-background: #ffffff;
+  --p-toast-normal-border-color: #eaeaea;
+  --p-toast-normal-color: #000000;
+  --p-toast-normal-detail-color: #555555;
+  --p-toast-normal-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-normal-close-button-hover-background: #f5f5f5;
+  --p-toast-success-background: #f5fcf1;
+  --p-toast-success-border-color: #c7e6b3;
+  --p-toast-success-color: #2c6d0d;
+  --p-toast-success-detail-color: #3f5a33;
+  --p-toast-success-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-success-close-button-hover-background: #e5f5da;
+  --p-toast-info-background: #f3f8ff;
+  --p-toast-info-border-color: #bfd8f6;
+  --p-toast-info-color: #1a5fa0;
+  --p-toast-info-detail-color: #35506d;
+  --p-toast-info-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-info-close-button-hover-background: #e2eeff;
+  --p-toast-warn-background: #fffaf0;
+  --p-toast-warn-border-color: #f3d79b;
+  --p-toast-warn-color: #9e6c00;
+  --p-toast-warn-detail-color: #6b5320;
+  --p-toast-warn-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-warn-close-button-hover-background: #fdf0d2;
+  --p-toast-error-background: #fff5f5;
+  --p-toast-error-border-color: #f2b8b5;
+  --p-toast-error-color: #b42318;
+  --p-toast-error-detail-color: #6e312c;
+  --p-toast-error-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-error-close-button-hover-background: #ffe3e3;
+  --p-toast-secondary-background: #f5f5f5;
+  --p-toast-secondary-border-color: #eaeaea;
+  --p-toast-secondary-color: #333333;
+  --p-toast-secondary-detail-color: #555555;
+  --p-toast-secondary-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  --p-toast-secondary-close-button-hover-background: #eaeaea;
+  --p-toast-contrast-background: #141414;
+  --p-toast-contrast-border-color: #2b2b2b;
+  --p-toast-contrast-color: #ffffff;
+  --p-toast-contrast-detail-color: #e5e5e5;
+  --p-toast-contrast-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+  --p-toast-contrast-close-button-hover-background: rgba(255, 255, 255, 0.12);
+
+  /* DataTable */
+  --p-datatable-header-cell-background: #f5f5f5;
+  --p-datatable-header-cell-color: #555555;
+  --p-datatable-header-cell-padding: 13px 16px;
+  --p-datatable-header-cell-border-color: #eaeaea;
+  --p-datatable-row-background: #ffffff;
+  --p-datatable-row-color: #000000;
+  --p-datatable-row-hover-background: #fafafa;
+  --p-datatable-body-cell-padding: 14px 16px;
+  --p-datatable-body-cell-border-color: #eaeaea;
 }
 
 *,
@@ -252,6 +356,11 @@ textarea {
 .p-toast {
   z-index: 2000;
   width: min(380px, calc(100vw - 32px));
+}
+
+.p-toast-bottom-right {
+  bottom: 5.5rem !important;
+  right: 1.5rem !important;
 }
 
 .p-toast-message {
@@ -548,7 +657,8 @@ textarea {
 }
 
 .p-progressbar.is-complete .p-progressbar-value {
-  background: var(--green);
+  --p-progressbar-value-background: var(--green);
+  background: var(--green) !important;
 }
 
 /* PrimeNG DataTable */
@@ -716,4 +826,61 @@ textarea {
   text-align: center;
   color: var(--dark-gray);
   font-size: 14px;
+}
+
+/* ==========================================================================
+   Shared Layout & Form Utility Classes
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.field-error {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.inline-alert {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.inline-alert.is-error {
+  background: #fff1f1;
+  border: 1px solid var(--red);
+  color: #a11212;
+}
+
+.inline-alert.is-success {
+  background: #f0fbe9;
+  border: 1px solid var(--green);
+  color: #2c6d0d;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+@media (max-width: 1024px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }

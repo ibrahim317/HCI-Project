@@ -1,0 +1,125 @@
+<app-breadcrumb [items]="breadcrumbItems()" />
+
+<section class="instructor-section">
+  <div class="learnsphere-container">
+    @if (!auth.isAuthenticated()) {
+      <app-state-card
+        title="Sign in to access your Instructor Dashboard"
+        message="Manage your courses, grade student work, and follow learner progress."
+        headingLevel="h1"
+      >
+        <a routerLink="/login" class="btn-primary">Login</a>
+      </app-state-card>
+    } @else if (auth.user()?.role !== 'instructor' && auth.user()?.role !== 'admin') {
+      <app-state-card
+        title="Instructor access required"
+        message="This space is available to instructor accounts."
+        headingLevel="h1"
+      >
+        <a routerLink="/students" class="btn-primary">Go to Student Dashboard</a>
+      </app-state-card>
+    } @else {
+      <header class="dashboard-heading">
+        <div>
+          <p class="eyebrow">Instructor space</p>
+          <h1>Welcome back, {{ auth.user()?.name }}</h1>
+          <p>Create courses, upload materials, administer assessments, and monitor student engagement.</p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="btn-outline-primary" (click)="setTab('grading')">
+            Grading Queue ({{ dashboard()?.kpis?.pendingGrading ?? 0 }})
+          </button>
+          <button type="button" class="btn-primary" (click)="requestNewCourse()">
+            <i class="pi pi-plus" aria-hidden="true"></i> Create New Course
+          </button>
+        </div>
+      </header>
+
+      @if (dashboardLoading()) {
+        <app-state-card message="Loading your instructor dashboard..." />
+      } @else if (dashboardError()) {
+        <app-state-card
+          title="Unable to load your dashboard"
+          [message]="dashboardError()"
+          tone="error"
+        >
+          <button type="button" class="btn-primary" (click)="loadDashboard()">Try again</button>
+        </app-state-card>
+      } @else if (dashboard(); as data) {
+        @if (dashboardRefreshError()) {
+          <div class="inline-error" role="alert">{{ dashboardRefreshError() }}</div>
+        }
+
+        <div class="kpi-grid instructor-kpis">
+          <app-kpi-card
+            layout="inline"
+            label="Active courses"
+            [value]="data.kpis.activeCourses"
+            [subtitle]="data.kpis.draftCourses + ' draft courses'"
+            icon="pi-book"
+          />
+          <app-kpi-card
+            layout="inline"
+            label="Enrolled students"
+            [value]="data.kpis.totalStudents"
+            subtitle="Across your courses"
+            icon="pi-users"
+            iconTone="blue"
+          />
+          <app-kpi-card
+            layout="inline"
+            label="Pending grading"
+            [value]="data.kpis.pendingGrading"
+            [subtitle]="pendingAssignments() + ' Assignments · ' + pendingAssessments() + ' Quizzes'"
+            icon="pi-file-edit"
+            iconTone="orange"
+          />
+          <app-kpi-card
+            layout="inline"
+            label="Average engagement"
+            [value]="data.kpis.averageEngagement + '%'"
+            subtitle="Lesson completion rate"
+            icon="pi-chart-line"
+            iconTone="green"
+          />
+        </div>
+
+        <nav class="dashboard-tabs" aria-label="Instructor dashboard sections">
+          <button type="button" [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">
+            <i class="pi pi-th-large" aria-hidden="true"></i> Overview &amp; Course Builder
+          </button>
+          <button type="button" [class.active]="activeTab() === 'grading'" (click)="setTab('grading')">
+            <i class="pi pi-file-edit" aria-hidden="true"></i> Grading
+            @if (data.kpis.pendingGrading > 0) {
+              <span class="tab-count">{{ data.kpis.pendingGrading }}</span>
+            }
+          </button>
+          <button type="button" [class.active]="activeTab() === 'progress'" (click)="setTab('progress')">
+            <i class="pi pi-chart-bar" aria-hidden="true"></i> Student Progress
+          </button>
+        </nav>
+
+        @if (activeTab() === 'overview') {
+          <app-instructor-course-studio
+            [courses]="data.courses"
+            [resetRequest]="newCourseRequest()"
+            (dashboardChanged)="refreshDashboard()"
+            (monitorProgress)="openCourseProgress($event)"
+          />
+        } @else if (activeTab() === 'grading') {
+          <app-instructor-grading-panel
+            [courses]="data.courses"
+            [pendingCount]="data.kpis.pendingGrading"
+            (gradeSaved)="refreshDashboard()"
+          />
+        } @else {
+          <app-instructor-progress-panel
+            [courses]="data.courses"
+            [selectedCourseId]="selectedCourseId()"
+            (courseIdChange)="selectedCourseId.set($event)"
+          />
+        }
+      }
+    }
+  </div>
+</section>

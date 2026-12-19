@@ -1,0 +1,76 @@
+<div class="bottom-panels">
+  <section class="panel-card card-surface">
+    <div class="panel-head">
+      <h2>Upcoming Deadlines</h2>
+      <button type="button" class="panel-link-btn" (click)="selectTab.emit('assignments')">
+        View All
+      </button>
+    </div>
+
+    @if (upcomingDeadlines.length === 0) {
+      <p class="muted-note">You're all caught up! No pending assignments or quizzes.</p>
+    } @else {
+      <div class="panel-list">
+        @for (item of upcomingDeadlines; track item.type + '-' + item.id) {
+          <a
+            [routerLink]="['/students/courses', item.courseId]"
+            [queryParams]="item.type === 'assignment' ? { assignmentId: item.id } : { assessmentId: item.id }"
+            class="deadline-row"
+          >
+            <div class="dl-info">
+              <div class="dl-title-line">
+                <span class="type-pill" [class.is-quiz]="item.type === 'assessment'">
+                  {{ item.type === 'assignment' ? 'Assignment' : 'Assessment' }}
+                </span>
+                <strong>{{ item.title }}</strong>
+              </div>
+              <span class="dl-course">{{ item.courseTitle }}</span>
+            </div>
+
+            <div class="dl-meta">
+              <span class="dl-due">
+                <i class="pi pi-calendar" aria-hidden="true"></i>
+                {{ item.dueDate ? (item.dueDate | date: 'mediumDate') : 'No due date' }}
+              </span>
+              <span class="dl-pts">{{ item.maxPoints }} pts</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="panel-card card-surface">
+    <div class="panel-head">
+      <h2>Recent Grades</h2>
+      <button type="button" class="panel-link-btn" (click)="selectTab.emit('grades')">
+        View Full Report
+      </button>
+    </div>
+
+    @if (recentGrades.length === 0) {
+      <p class="muted-note">No graded submissions yet.</p>
+    } @else {
+      <div class="panel-list">
+        @for (grade of recentGrades; track grade.type + '-' + grade.id) {
+          <article class="grade-row">
+            <div class="gr-top">
+              <div>
+                <strong>{{ grade.title }}</strong>
+                <span class="gr-course">{{ grade.courseTitle }}</span>
+              </div>
+              <span class="gr-score">
+                {{ grade.score }} / {{ grade.maxScore }}
+                ({{ gradePercentage(grade.score, grade.maxScore) }}% &bull;
+                {{ gradePercentage(grade.score, grade.maxScore) | gradeLetter }})
+              </span>
+            </div>
+            @if (grade.feedback) {
+              <p class="gr-feedback">{{ grade.feedback }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

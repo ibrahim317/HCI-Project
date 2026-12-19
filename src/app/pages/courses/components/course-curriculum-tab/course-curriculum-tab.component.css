@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+
+.curr-intro {
+  color: var(--dark-gray);
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+.muted-empty {
+  color: var(--dark-gray);
+  font-size: 16px;
+}
+
+.accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.accordion-item {
+  background: var(--white);
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.accordion-header {
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-size: 17px;
+  color: var(--black);
+  cursor: pointer;
+}
+
+.accordion-header.static-header {
+  cursor: default;
+}
+
+.acc-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.acc-meta {
+  color: var(--dark-gray);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.accordion-body {
+  border-top: 1px solid var(--light-grey);
+}
+
+.lesson-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--white-grey);
+  font-size: 16px;
+}
+
+.lesson-row:last-child {
+  border-bottom: none;
+}
+
+.lesson-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--black);
+}
+
+.lesson-left i {
+  color: var(--grey);
+  font-size: 15px;
+}
+
+.lesson-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.preview-pill {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--blue);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lesson-dur {
+  color: var(--dark-gray);
+  font-size: 14px;
+}

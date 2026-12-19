@@ -1,0 +1,152 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Homepage', link: '/' },
+    { label: 'Courses', link: '/courses' },
+    { label: detail()?.course?.title ?? 'Course Details' },
+  ]"
+/>
+
+@if (loading()) {
+  <section class="state-section">
+    <div class="learnsphere-container">
+      <app-state-card message="Loading course details..." />
+    </div>
+  </section>
+} @else if (errorMessage()) {
+  <section class="state-section">
+    <div class="learnsphere-container">
+      <app-state-card title="Course Unavailable" [message]="errorMessage()" tone="error">
+        <a routerLink="/courses" class="btn-primary">Back to Courses</a>
+      </app-state-card>
+    </div>
+  </section>
+} @else if (detail(); as data) {
+  <app-course-hero
+    [detail]="data"
+    [coverUrl]="coverUrl()"
+    [enrollLoading]="enrollLoading()"
+    [enrollError]="enrollError()"
+    [enrollSuccess]="enrollSuccess()"
+    (goToAuth)="goToAuth()"
+    (enrollNow)="enrollNow($event)"
+  />
+
+  <section class="course-body-section">
+    <div class="learnsphere-container body-grid">
+      <div class="body-main">
+        <div class="tabs-shell card-surface">
+          <div class="tabs-bar" role="tablist" aria-label="Course information tabs">
+            @for (tab of tabItems; track tab.key) {
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                [class.is-active]="activeTab() === tab.key"
+                [attr.aria-selected]="activeTab() === tab.key"
+                (click)="activeTab.set(tab.key)"
+              >
+                {{ tab.label }}
+              </button>
+            }
+          </div>
+
+          <div class="tab-panel">
+            @if (activeTab() === 'overview') {
+              <div class="overview-panel">
+                <h3>Course Overview</h3>
+                <p class="overview-desc">{{ data.course.description }}</p>
+
+                <div class="overview-highlights">
+                  <h4>What you'll learn in this course</h4>
+                  <ul>
+                    <li>
+                      <i class="pi pi-check-circle" aria-hidden="true"></i>
+                      Structured modules covering {{ data.course.lessonCount }} interactive lessons
+                    </li>
+                    <li>
+                      <i class="pi pi-check-circle" aria-hidden="true"></i>
+                      Hands-on assignments with instructor feedback and grading
+                    </li>
+                    <li>
+                      <i class="pi pi-check-circle" aria-hidden="true"></i>
+                      Online timed assessments and real-time completion tracking
+                    </li>
+                    <li>
+                      <i class="pi pi-check-circle" aria-hidden="true"></i>
+                      Downloadable lecture slides, starter kits, and reading guides
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            } @else if (activeTab() === 'curriculum') {
+              <app-course-curriculum-tab [detail]="data" />
+            } @else if (activeTab() === 'instructor') {
+              <div class="instructor-panel">
+                <div class="instructor-card">
+                  <div class="instructor-avatar">{{ instructorInitials() }}</div>
+                  <div class="instructor-info">
+                    <h3>{{ data.course.instructor.name }}</h3>
+                    <p class="instructor-role">LearnSphere Lead Instructor</p>
+                    <p class="instructor-bio">
+                      {{ data.course.instructor.bio || 'Experienced educator crafting structured, project-driven courses on LearnSphere.' }}
+                    </p>
+                    <div class="instructor-stats">
+                      <span>
+                        <i class="pi pi-users" aria-hidden="true"></i>
+                        {{ data.course.studentCount }} {{ data.course.studentCount === 1 ? 'Student' : 'Students' }}
+                      </span>
+                      <span>
+                        <i class="pi pi-book" aria-hidden="true"></i>
+                        {{ data.course.instructor.courseCount }} Courses
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @else if (activeTab() === 'faqs') {
+              <div class="faqs-panel">
+                <div class="accordion-list">
+                  @for (faq of faqs; track faq.question; let idx = $index) {
+                    <div class="accordion-item">
+                      <button
+                        type="button"
+                        class="accordion-header"
+                        [attr.aria-expanded]="openFaqIndex() === idx"
+                        (click)="toggleFaq(idx)"
+                      >
+                        <strong [class.is-orange]="openFaqIndex() === idx">{{ faq.question }}</strong>
+                        <i
+                          class="pi"
+                          [class.pi-angle-up]="openFaqIndex() === idx"
+                          [class.pi-angle-down]="openFaqIndex() !== idx"
+                          aria-hidden="true"
+                        ></i>
+                      </button>
+                      @if (openFaqIndex() === idx) {
+                        <div class="faq-answer">{{ faq.answer }}</div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <app-course-reviews-tab
+                [detail]="data"
+                [reviewsPayload]="reviewsPayload()"
+                (reviewsUpdated)="reviewsPayload.set($event)"
+              />
+            }
+          </div>
+        </div>
+
+        <app-discussion-panel
+          [courseId]="data.course.id"
+          [discussions]="discussions()"
+          variant="course"
+          (discussionsChange)="discussions.set($event)"
+        />
+      </div>
+      <div class="body-spacer" aria-hidden="true"></div>
+    </div>
+  </section>
+}

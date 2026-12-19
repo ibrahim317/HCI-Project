@@ -1,0 +1,81 @@
+<div class="player-card card-surface">
+  <div class="player-top-bar">
+    <span class="module-badge">
+      {{ moduleLabel }} &bull; {{ lesson.materialType }}
+    </span>
+    <span class="duration-badge">
+      <i class="pi pi-clock" aria-hidden="true"></i>
+      {{ lesson.durationMinutes }} min
+    </span>
+  </div>
+
+  @if (lesson.materialType === 'video' && isDirectVideo(lesson.mediaUrl) && !videoError()) {
+    <video
+      class="video-element"
+      controls
+      [src]="lesson.mediaUrl"
+      (error)="videoError.set(true)"
+    ></video>
+  } @else {
+    <div class="stage-placeholder">
+      <div class="stage-icon">
+        <i class="pi" [class]="materialIcon(lesson.materialType)" aria-hidden="true"></i>
+      </div>
+      <h2>{{ lesson.title }}</h2>
+      <p>
+        {{
+          lesson.materialType === 'reading'
+            ? 'Reading material — review the full notes and attachments below.'
+            : 'Interactive lesson stage — track progress and download resources below.'
+        }}
+      </p>
+      @if (lesson.mediaUrl) {
+        <a
+          [href]="lesson.mediaUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary stage-link"
+        >
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+          Open External Resource
+        </a>
+      }
+    </div>
+  }
+</div>
+
+<div class="lesson-action-bar card-surface">
+  <div class="lesson-meta-block">
+    <h1>{{ lesson.title }}</h1>
+    <p>
+      Instructor: <strong>{{ courseInstructorName }}</strong>
+      @if (courseCategoryName) {
+        &bull; {{ courseCategoryName }}
+      }
+    </p>
+  </div>
+
+  <div class="lesson-actions">
+    <button
+      type="button"
+      class="complete-btn"
+      [class.is-completed]="lesson.completed"
+      [disabled]="toggleLoading"
+      (click)="toggleComplete.emit(lesson)"
+    >
+      <i
+        class="pi"
+        [class.pi-check-circle]="lesson.completed"
+        [class.pi-circle]="!lesson.completed"
+        aria-hidden="true"
+      ></i>
+      {{ lesson.completed ? 'Completed ✓' : 'Mark Complete' }}
+    </button>
+
+    @if (hasNextLesson) {
+      <button type="button" class="btn-primary next-btn" (click)="nextLesson.emit()">
+        Next Lesson &rarr;
+      </button>
+    }
+  </div>
+</div>

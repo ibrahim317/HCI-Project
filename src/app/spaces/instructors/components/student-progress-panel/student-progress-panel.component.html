@@ -1,0 +1,102 @@
+<section class="content-panel card-surface">
+  <div class="section-heading">
+    <div>
+      <h2>Student progress</h2>
+      <p>Monitor completion and participation for each course.</p>
+    </div>
+    <label class="progress-course-select">
+      <span>Select course</span>
+      <select [value]="courseProgress()?.courseId ?? selectedCourseId ?? ''" (change)="changeProgressCourse($event)">
+        @for (course of courses; track course.id) {
+          <option [value]="course.id" [selected]="course.id === (courseProgress()?.courseId ?? selectedCourseId)">
+            {{ course.title }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (progressError()) {
+    <div class="inline-error" role="alert">{{ progressError() }}</div>
+  } @else if (progressLoading()) {
+    <div class="loading-note">Loading student progress...</div>
+  } @else if (courseProgress(); as progress) {
+    <div class="progress-summary">
+      <article>
+        <span><i class="pi pi-users" aria-hidden="true"></i></span>
+        <div><small>Enrolled students</small><strong>{{ progress.totalStudents }}</strong></div>
+      </article>
+      <article>
+        <span><i class="pi pi-chart-line" aria-hidden="true"></i></span>
+        <div><small>Average completion</small><strong>{{ progress.averageProgress }}%</strong></div>
+      </article>
+      <article>
+        <span><i class="pi pi-check-circle" aria-hidden="true"></i></span>
+        <div><small>Course completed</small><strong>{{ progress.completedStudents }}</strong></div>
+      </article>
+      <article>
+        <span><i class="pi pi-list" aria-hidden="true"></i></span>
+        <div><small>Total lessons</small><strong>{{ progress.totalLessons }}</strong></div>
+      </article>
+    </div>
+
+    @if (progress.students.length === 0) {
+      <div class="empty-state">
+        <span><i class="pi pi-users" aria-hidden="true"></i></span>
+        <h3>No enrolled students</h3>
+        <p>Student progress will appear here after learners enroll.</p>
+      </div>
+    } @else {
+      <p-table [value]="progress.students" [tableStyle]="{ 'min-width': '52rem' }">
+        <ng-template #header>
+          <tr>
+            <th>Student</th>
+            <th>Course completion</th>
+            <th>Lessons</th>
+            <th>Assignments</th>
+            <th>Status</th>
+            <th>Enrolled</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-student>
+          <tr>
+            <td>
+              <div class="table-person">
+                <span class="student-avatar">{{ initials(student.name) }}</span>
+                <div>
+                  <strong>{{ student.name }}</strong>
+                  <small>{{ student.email }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="table-progress">
+                <p-progressbar
+                  [value]="student.progress"
+                  [showValue]="false"
+                  [class.is-complete]="student.progress === 100"
+                  [style]="{ width: '110px', height: '8px' }"
+                />
+                <strong>{{ student.progress }}%</strong>
+              </div>
+            </td>
+            <td>{{ student.completedLessons }} / {{ progress.totalLessons }}</td>
+            <td>{{ student.assignmentsSubmitted }}</td>
+            <td>
+              <p-tag
+                [value]="student.status === 'completed' ? 'Completed' : 'In Progress'"
+                [severity]="student.status === 'completed' ? 'success' : 'info'"
+              />
+            </td>
+            <td>{{ student.enrolledAt | date: 'mediumDate' }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  } @else if (courses.length === 0) {
+    <div class="empty-state">
+      <h3>No courses to monitor</h3>
+      <p>Progress appears here once you have courses with enrolled students.</p>
+    </div>
+  }
+</section>

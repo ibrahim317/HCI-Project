@@ -1,0 +1,85 @@
+<aside class="filter-sidebar" aria-label="Course filters">
+  <div class="filter-group">
+    <h3>Course Category</h3>
+    <label class="filter-option">
+      <input
+        type="radio"
+        name="category"
+        [checked]="selectedCategory === ''"
+        (change)="categoryChange.emit('')"
+      />
+      <span>All Categories</span>
+      <span class="count">{{ totalCategoryCourses }}</span>
+    </label>
+    @for (cat of categories; track cat.id) {
+      <label class="filter-option">
+        <input
+          type="radio"
+          name="category"
+          [checked]="selectedCategory === cat.slug"
+          (change)="categoryChange.emit(cat.slug)"
+        />
+        <span>{{ cat.name }}</span>
+        <span class="count">{{ cat.courseCount }}</span>
+      </label>
+    }
+  </div>
+
+  <div class="filter-group">
+    <h3>Price</h3>
+    @for (opt of priceOptions; track opt.value) {
+      <label class="filter-option">
+        <input
+          type="radio"
+          name="price"
+          [checked]="selectedPrice === opt.value"
+          (change)="priceChange.emit(opt.value)"
+        />
+        <span>{{ opt.label }}</span>
+      </label>
+    }
+  </div>
+
+  <div class="filter-group">
+    <h3>Level</h3>
+    @for (lvl of levelOptions; track lvl.value) {
+      <label class="filter-option">
+        <input
+          type="radio"
+          name="level"
+          [checked]="selectedLevel === lvl.value"
+          (change)="levelChange.emit(lvl.value)"
+        />
+        <span>{{ lvl.label }}</span>
+      </label>
+    }
+  </div>
+
+  <div class="filter-group">
+    <h3>Review</h3>
+    @for (r of ratingOptions; track r.value) {
+      <label class="filter-option">
+        <input
+          type="radio"
+          name="rating"
+          [checked]="minRating === r.value"
+          (change)="ratingChange.emit(r.value)"
+        />
+        <span class="star-label">
+          @if (r.value > 0) {
+            @for (s of [1, 2, 3, 4, 5]; track s) {
+              <i
+                class="pi"
+                [class.pi-star-fill]="s <= r.value"
+                [class.pi-star]="s > r.value"
+              ></i>
+            }
+            <span>&amp; Up</span>
+          } @else {
+            <span>All Ratings</span>
+          }
+        </span>
+      </label>
+    }
+  </div>
+</aside>

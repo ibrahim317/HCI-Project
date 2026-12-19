@@ -1,0 +1,105 @@
+<section class="panel-card card-surface">
+  <div class="panel-head">
+    <div>
+      <h2>User Management (Approve, Deactivate, Delete)</h2>
+      <p>Review newly registered accounts, manage access status, or create accounts directly.</p>
+    </div>
+    <button type="button" class="btn-outline-primary compact-btn" (click)="addUserClick.emit()">
+      <i class="pi pi-user-plus" aria-hidden="true"></i> Add User
+    </button>
+  </div>
+
+  <form [formGroup]="userFilterForm" class="toolbar-row" aria-label="Filter users">
+    <div class="search-input-wrap">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        formControlName="search"
+        placeholder="Search users by name, username, or email..."
+        aria-label="Search users"
+      />
+    </div>
+    <select formControlName="role" aria-label="Filter users by role">
+      <option value="">All Roles</option>
+      <option value="student">Students</option>
+      <option value="instructor">Instructors</option>
+      <option value="admin">Admins</option>
+    </select>
+    <select formControlName="status" aria-label="Filter users by status">
+      <option value="">All Statuses</option>
+      <option value="pending">Pending Approval</option>
+      <option value="active">Active</option>
+      <option value="deactivated">Deactivated</option>
+    </select>
+  </form>
+
+  @if (usersLoading()) {
+    <div class="state-row">Loading users...</div>
+  } @else if (usersError()) {
+    <div class="inline-alert is-error alert-between" role="alert">
+      <span>{{ usersError() }}</span>
+      <button type="button" class="link-btn" (click)="loadUsers()">Try again</button>
+    </div>
+  } @else if (users().length === 0) {
+    <div class="state-row">No users match the current filter.</div>
+  } @else {
+    <div class="item-list">
+      @for (user of users(); track user.id) {
+        <article class="list-row">
+          <div class="row-info">
+            <div class="row-title-line">
+              <strong>{{ user.name }}</strong>
+              <p-tag [value]="user.role | titlecase" severity="info" />
+            </div>
+            <span class="row-meta">{{ user.email }} &bull; &#64;{{ user.username }}</span>
+          </div>
+
+          <div class="row-actions">
+            <p-tag
+              [value]="user.status === 'pending' ? 'Pending Approval' : (user.status | titlecase)"
+              [severity]="userStatusSeverity(user.status)"
+            />
+
+            @if (user.status === 'pending') {
+              <button
+                type="button"
+                class="pill-btn approve"
+                [disabled]="busyUserId() === user.id"
+                (click)="approveUser(user)"
+              >
+                Approve
+              </button>
+            } @else if (user.status === 'active') {
+              <button
+                type="button"
+                class="pill-btn warn"
+                [disabled]="busyUserId() === user.id || user.id === currentUserId"
+                (click)="changeUserStatus(user, 'deactivated')"
+              >
+                Deactivate
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="pill-btn approve"
+                [disabled]="busyUserId() === user.id"
+                (click)="changeUserStatus(user, 'active')"
+              >
+                Activate
+              </button>
+            }
+
+            <button
+              type="button"
+              class="pill-btn danger"
+              [disabled]="busyUserId() === user.id || user.id === currentUserId"
+              (click)="confirmDeleteUser(user)"
+            >
+              Delete
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

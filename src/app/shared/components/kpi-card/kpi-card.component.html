@@ -1,0 +1,27 @@
+@if (layout === 'inline') {
+  <article class="kpi-card is-inline card-surface">
+    <span class="kpi-icon" [class]="'kpi-icon tone-' + iconTone">
+      <i class="pi" [class]="icon" aria-hidden="true"></i>
+    </span>
+    <div>
+      <p class="kpi-label-inline">{{ label }}</p>
+      <strong class="kpi-value-inline" [class]="'kpi-value-inline value-' + valueTone">{{ value }}</strong>
+    </div>
+    @if (subtitle) {
+      <small class="kpi-sub-inline">{{ subtitle }}</small>
+    }
+  </article>
+} @else {
+  <article class="kpi-card is-stacked card-surface">
+    <div class="kpi-top">
+      <span class="kpi-label">{{ label }}</span>
+      <span class="kpi-icon" [class]="'kpi-icon tone-' + iconTone">
+        <i class="pi" [class]="icon" aria-hidden="true"></i>
+      </span>
+    </div>
+    <strong class="kpi-value" [class]="'kpi-value value-' + valueTone">{{ value }}</strong>
+    @if (subtitle) {
+      <span class="kpi-sub">{{ subtitle }}</span>
+    }
+  </article>
+}

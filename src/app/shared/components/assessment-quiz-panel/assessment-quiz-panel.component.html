@@ -1,0 +1,281 @@
+<div class="panel-shell card-surface" [class.is-stage]="variant === 'stage'">
+  @if (loading) {
+    <div class="empty-panel">
+      {{ variant === 'stage' ? 'Loading quiz...' : 'Loading assessment questions...' }}
+    </div>
+  } @else if (detail; as qd) {
+    @if (variant === 'stage') {
+      <div class="head-row">
+        <span class="module-badge">Timed Quiz</span>
+        @if (quizStarted() && !result()) {
+          <span class="timer-pill">
+            <i class="pi pi-clock" aria-hidden="true"></i>
+            {{ formattedTimer() }} Remaining
+          </span>
+        }
+      </div>
+      <h1 class="stage-title">{{ qd.assessment.title }}</h1>
+      <p class="meta-line">
+        {{ courseTitle || qd.assessment.courseTitle }}
+        &bull; {{ qd.questions.length }} Questions
+        &bull; {{ qd.assessment.timeLimitMinutes }} min
+        &bull; Passing Score: {{ qd.assessment.passingScore }}%
+      </p>
+    } @else {
+      <div class="head-row">
+        <span class="section-label">Online Assessment</span>
+        <span class="timer-pill">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          {{ formattedTimer() }} Remaining
+        </span>
+      </div>
+      <h2 class="card-title">{{ qd.assessment.title }}</h2>
+      <p class="meta-line">
+        {{ qd.assessment.courseTitle || courseTitle }}
+        &bull; {{ qd.questions.length }} Questions
+        &bull; Passing {{ qd.assessment.passingScore }}%
+      </p>
+    }
+
+    @if (result(); as res) {
+      @if (variant === 'stage') {
+        <div class="quiz-result-box" [class.is-pass]="res.passed">
+          <div class="qr-score">
+            <strong>{{ res.attempt.score }} / {{ res.attempt.maxScore }}</strong>
+            <span>{{ res.percentage }}%</span>
+          </div>
+          <div class="qr-meta">
+            <h4>
+              {{
+                res.passed
+                  ? 'Quiz Passed!'
+                  : res.attempt.status === 'submitted'
+                    ? 'Submitted for Review'
+                    : 'Keep Practicing'
+              }}
+            </h4>
+            <p>Passing score is {{ qd.assessment.passingScore }}%.</p>
+          </div>
+          <button
+            type="button"
+            class="btn-outline"
+            (click)="startQuiz(qd.assessment.timeLimitMinutes)"
+          >
+            Retake Quiz
+          </button>
+        </div>
+      } @else {
+        <div
+          class="result-banner"
+          [class.is-passed]="res.passed === true"
+          [class.is-failed]="res.passed === false"
+        >
+          <div class="result-top">
+            <strong>
+              {{
+                res.passed === true
+                  ? 'Passed Assessment!'
+                  : res.passed === false
+                    ? 'Score Below Passing Threshold'
+                    : 'Submitted for Instructor Review'
+              }}
+            </strong>
+            @if (res.percentage !== null) {
+              <span class="result-pct">
+                {{ res.attempt.score }} / {{ res.attempt.maxScore }} ({{ res.percentage }}%)
+              </span>
+            }
+          </div>
+          <p>{{ res.attempt.feedback }}</p>
+        </div>
+
+        @if (res.breakdown && res.breakdown.length > 0) {
+          <div class="breakdown-list">
+            @for (b of res.breakdown; track b.questionId; let idx = $index) {
+              <div class="breakdown-row">
+                <div class="bd-head">
+                  <strong>Q{{ idx + 1 }}. {{ b.prompt }}</strong>
+                  <span
+                    class="bd-badge"
+                    [class.is-correct]="b.isCorrect === true"
+                    [class.is-wrong]="b.isCorrect === false"
+                  >
+                    @if (b.isCorrect === true) {
+                      +{{ b.pointsEarned }} pts
+                    } @else if (b.isCorrect === false) {
+                      0 / {{ b.maxPoints }} pts
+                    } @else {
+                      Pending Review
+                    }
+                  </span>
+                </div>
+                <span class="bd-answer">Your answer: {{ b.submittedAnswer || 'No answer' }}</span>
+              </div>
+            }
+          </div>
+        }
+
+        <button
+          type="button"
+          class="btn-outline submit-full"
+          (click)="startQuiz(qd.assessment.timeLimitMinutes)"
+        >
+          Retake Assessment
+        </button>
+      }
+    } @else if (!quizStarted()) {
+      <div class="instructions-box">
+        <h3>Quiz Instructions</h3>
+        <p>
+          {{
+            qd.assessment.description ||
+              'Answer all questions before the timer ends. Multiple-choice and true/false questions are graded immediately on submit.'
+          }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-primary start-btn"
+        [disabled]="qd.questions.length === 0"
+        (click)="startQuiz(qd.assessment.timeLimitMinutes)"
+      >
+        <i class="pi pi-play" aria-hidden="true"></i>
+        Start Quiz ({{ qd.assessment.timeLimitMinutes }} min)
+      </button>
+    } @else if (qd.questions.length === 0) {
+      <div class="empty-panel">
+        <p>This assessment does not have any questions yet.</p>
+      </div>
+    } @else if (activeQuestion(); as q) {
+      @if (variant === 'card') {
+        <div class="quiz-progress-row">
+          <span>
+            Question {{ currentQuestionIndex() + 1 }} of {{ qd.questions.length }}
+            &bull; {{ formatQuestionType(q.questionType) }} &bull; {{ q.points }} pts
+          </span>
+          <span>{{ answeredCount() }} / {{ qd.questions.length }} answered</span>
+        </div>
+
+        <p-progressbar
+          [value]="Math.round(((currentQuestionIndex() + 1) / qd.questions.length) * 100)"
+          [showValue]="false"
+          [style]="{ height: '8px' }"
+        />
+      }
+
+      <div class="question-box">
+        @if (variant === 'stage') {
+          <div class="qq-head">
+            <span>Question {{ currentQuestionIndex() + 1 }} of {{ qd.questions.length }}</span>
+            <span>{{ q.points }} pts</span>
+          </div>
+          <h3>{{ q.prompt }}</h3>
+        } @else {
+          <h3>Q{{ currentQuestionIndex() + 1 }}. {{ q.prompt }}</h3>
+        }
+
+        @if (q.questionType === 'short_answer') {
+          <textarea
+            [rows]="variant === 'stage' ? 3 : 4"
+            class="short-answer-input"
+            [value]="answerFor(q.id)"
+            (input)="setAnswer(q.id, $any($event.target).value)"
+            [placeholder]="variant === 'stage' ? 'Type your answer...' : 'Type your answer here...'"
+          ></textarea>
+        } @else {
+          <div class="options-list">
+            @for (opt of quizOptions(q); track opt; let idx = $index) {
+              <button
+                type="button"
+                class="option-btn"
+                [class.is-selected]="answerFor(q.id) === opt"
+                (click)="setAnswer(q.id, opt)"
+              >
+                <span class="opt-letter">{{ optionLetter(idx) }}</span>
+                <span>{{ opt }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <div class="inline-alert is-error" role="alert">{{ errorMessage() }}</div>
+      }
+
+      <div class="quiz-nav-row">
+        <button
+          type="button"
+          class="btn-outline"
+          [class.nav-btn]="variant === 'card'"
+          [disabled]="currentQuestionIndex() === 0"
+          (click)="prevQuestion()"
+        >
+          {{ variant === 'stage' ? 'Previous' : '← Previous' }}
+        </button>
+
+        @if (currentQuestionIndex() < qd.questions.length - 1) {
+          <button
+            type="button"
+            class="btn-primary"
+            [class.nav-btn]="variant === 'card'"
+            (click)="nextQuestion()"
+          >
+            {{ variant === 'stage' ? 'Next Question' : 'Next Question →' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-primary"
+            [class.nav-btn]="variant === 'card'"
+            [disabled]="submitting()"
+            (click)="submit(qd.assessment.id)"
+          >
+            {{
+              submitting()
+                ? 'Submitting...'
+                : variant === 'stage'
+                  ? 'Submit Quiz'
+                  : 'Submit Assessment'
+            }}
+          </button>
+        }
+      </div>
+
+      @if (variant === 'card' && currentQuestionIndex() < qd.questions.length - 1) {
+        <button
+          type="button"
+          class="btn-outline submit-full"
+          [disabled]="submitting()"
+          (click)="submit(qd.assessment.id)"
+        >
+          {{ submitting() ? 'Submitting...' : 'Submit Assessment Early' }}
+        </button>
+      }
+    }
+
+    @if (qd.attempts.length > 0 && (variant === 'stage' || !result())) {
+      <div class="attempts-box">
+        <h4>Previous Attempts ({{ qd.attempts.length }})</h4>
+        <div class="attempts-list">
+          @for (att of variant === 'stage' ? qd.attempts : qd.attempts.slice(0, 3); track att.id) {
+            <div class="attempt-row" [class.is-stage-row]="variant === 'stage'">
+              @if (variant === 'stage') {
+                <span>Attempt #{{ att.id }} &bull; {{ att.submittedAt | date: 'medium' }}</span>
+                <strong>
+                  {{ att.score !== null ? att.score + ' / ' + att.maxScore : 'Pending' }}
+                </strong>
+              } @else {
+                <span>{{ att.submittedAt | date: 'short' }}</span>
+                <span>
+                  {{ att.score !== null ? att.score + ' / ' + att.maxScore : att.status }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.course-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--black);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--black);
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+}
+
+.field input.is-invalid,
+.field select.is-invalid,
+.field textarea.is-invalid {
+  border-color: var(--red);
+}
+
+.field textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+.course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.course-actions .btn-primary,
+.course-actions .btn-outline-primary {
+  height: 42px;
+  padding: 8px 18px;
+  font-size: 15px;
+}
+
+@media (max-width: 600px) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+}

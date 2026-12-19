@@ -1,0 +1,102 @@
+<app-breadcrumb
+  [items]="[
+    { label: 'Homepage', link: '/' },
+    { label: 'Student Dashboard', link: '/students' },
+    { label: 'Assignment & Assessment' },
+  ]"
+/>
+
+<section class="work-section">
+  <div class="learnsphere-container">
+    @if (!auth.isAuthenticated()) {
+      <app-state-card
+        title="Sign in to submit assignments and take assessments"
+        message="Access your enrolled coursework, file submissions, and timed online quizzes."
+      >
+        <a routerLink="/login" class="btn-primary">Login</a>
+      </app-state-card>
+    } @else if (auth.user()?.role === 'instructor') {
+      <app-state-card
+        title="Signed in as Instructor"
+        message="Manage assignments, quizzes, and student grading from the Instructor Space."
+      >
+        <a routerLink="/instructors/grading" class="btn-primary">Go to Instructor Grading</a>
+      </app-state-card>
+    } @else if (loadingLists()) {
+      <app-state-card message="Loading your assignments and assessments..." />
+    } @else {
+      <div class="selector-bar card-surface">
+        <div class="selector-group">
+          <label for="assignment-picker">Assignment</label>
+          <select
+            id="assignment-picker"
+            [value]="selectedAssignmentId() ?? ''"
+            (change)="onSelectAssignment($any($event.target).value)"
+          >
+            @if (assignments().length === 0) {
+              <option value="">No assignments available</option>
+            }
+            @for (item of assignments(); track item.id) {
+              <option [value]="item.id">
+                {{ item.title }} ({{ item.courseTitle }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="selector-group">
+          <label for="assessment-picker">Online Assessment</label>
+          <select
+            id="assessment-picker"
+            [value]="selectedAssessmentId() ?? ''"
+            (change)="onSelectAssessment($any($event.target).value)"
+          >
+            @if (assessments().length === 0) {
+              <option value="">No assessments available</option>
+            }
+            @for (item of assessments(); track item.id) {
+              <option [value]="item.id">
+                {{ item.title }} ({{ item.courseTitle }})
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="work-grid">
+        @if (!selectedAssignmentId()) {
+          <div class="empty-card card-surface">
+            <h3>No Assignments Found</h3>
+            <p>Enroll in a course to see assignments here.</p>
+            <a routerLink="/courses" class="btn-outline">Browse Courses</a>
+          </div>
+        } @else {
+          <app-assignment-submit-panel
+            [detail]="assignmentDetail()"
+            [loading]="loadingAssignment()"
+            variant="card"
+            [maxFileSizeMb]="25"
+            [showToast]="true"
+            (submitted)="onAssignmentSubmitted($event)"
+          />
+        }
+
+        @if (!selectedAssessmentId()) {
+          <div class="empty-card card-surface">
+            <h3>No Assessments Found</h3>
+            <p>Published quizzes for your enrolled courses will appear here.</p>
+            <a routerLink="/courses" class="btn-outline">Browse Courses</a>
+          </div>
+        } @else {
+          <app-assessment-quiz-panel
+            [detail]="assessmentDetail()"
+            [loading]="loadingAssessment()"
+            variant="card"
+            [autoStart]="true"
+            (submitted)="onAssessmentSubmitted($event)"
+          />
+        }
+      </div>
+    }
+  </div>
+</section>

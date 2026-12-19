@@ -1,0 +1,105 @@
+<p-dialog
+  header="Add New User"
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [draggable]="false"
+  appendTo="body"
+  [style]="{ width: '540px' }"
+>
+  <form [formGroup]="createUserForm" (ngSubmit)="createUser()" class="modal-form" novalidate>
+    @if (createError()) {
+      <div class="inline-alert is-error" role="alert">{{ createError() }}</div>
+    }
+
+    <div class="field-group">
+      <label for="new-user-name">Full Name *</label>
+      <input
+        id="new-user-name"
+        type="text"
+        formControlName="name"
+        placeholder="e.g. Dr. Tarek Zaki"
+        [class.is-invalid]="isInvalid(createUserForm.controls.name)"
+      />
+      @if (isInvalid(createUserForm.controls.name)) {
+        <span class="field-error">Full name must be at least 2 characters.</span>
+      }
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label for="new-user-username">Username *</label>
+        <input
+          id="new-user-username"
+          type="text"
+          formControlName="username"
+          placeholder="tarek.zaki"
+          [class.is-invalid]="isInvalid(createUserForm.controls.username)"
+        />
+        @if (isInvalid(createUserForm.controls.username)) {
+          <span class="field-error">Min 3 chars (letters, numbers, ., _, -).</span>
+        }
+      </div>
+
+      <div class="field-group">
+        <label for="new-user-email">Email Address *</label>
+        <input
+          id="new-user-email"
+          type="email"
+          formControlName="email"
+          placeholder="tarek.zaki@learnsphere.edu"
+          [class.is-invalid]="isInvalid(createUserForm.controls.email)"
+        />
+        @if (isInvalid(createUserForm.controls.email)) {
+          <span class="field-error">Enter a valid email address.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="new-user-password">Password * (min 6 chars)</label>
+      <input
+        id="new-user-password"
+        type="password"
+        formControlName="password"
+        placeholder="Enter a secure password"
+        [class.is-invalid]="isInvalid(createUserForm.controls.password)"
+      />
+      @if (isInvalid(createUserForm.controls.password)) {
+        <span class="field-error">Password must be at least 6 characters.</span>
+      }
+    </div>
+
+    <div class="field-row">
+      <div class="field-group">
+        <label for="new-user-role">Role *</label>
+        <select id="new-user-role" formControlName="role">
+          <option value="student">Student</option>
+          <option value="instructor">Instructor</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="new-user-status">Initial Status *</label>
+        <select id="new-user-status" formControlName="status">
+          <option value="active">Active</option>
+          <option value="pending">Pending</option>
+          <option value="deactivated">Deactivated</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label for="new-user-bio">Bio (Optional)</label>
+      <textarea id="new-user-bio" rows="2" formControlName="bio" placeholder="Short biography or department..."></textarea>
+    </div>
+
+    <div class="modal-footer-actions">
+      <button type="button" class="btn-outline compact-btn" (click)="close()">Cancel</button>
+      <button type="submit" class="btn-primary compact-btn" [disabled]="creatingUser()">
+        {{ creatingUser() ? 'Creating...' : 'Create User' }}
+      </button>
+    </div>
+  </form>
+</p-dialog>

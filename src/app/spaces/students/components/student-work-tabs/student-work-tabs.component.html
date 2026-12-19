@@ -1,0 +1,156 @@
+@if (activeTab === 'assignments') {
+  <div class="grades-report card-surface">
+    <div class="report-head">
+      <div>
+        <h2>Course Assignments</h2>
+        <p class="muted-note">Open an assignment inside its course to upload your deliverable and view instructor feedback.</p>
+      </div>
+    </div>
+    @if (workLoading) {
+      <p class="muted-note">Loading assignments...</p>
+    } @else if (assignmentsList.length === 0) {
+      <p class="muted-note">No assignments available in your enrolled courses yet.</p>
+    } @else {
+      <div class="panel-list">
+        @for (a of assignmentsList; track a.id) {
+          <article class="grade-row">
+            <div class="gr-top">
+              <div>
+                <strong>{{ a.title }}</strong>
+                <span class="gr-course">
+                  {{ a.courseTitle }}
+                  @if (a.dueDate) {
+                    &bull; Due {{ a.dueDate | date: 'mediumDate' }}
+                  }
+                </span>
+              </div>
+              <div class="work-row-right">
+                <p-tag
+                  [value]="
+                    a.submissionStatus === 'graded' && a.score !== null
+                      ? 'Your assignment got ' + a.score + ' out of ' + a.maxPoints
+                      : a.submissionStatus === 'submitted'
+                        ? 'Submitted'
+                        : 'Pending'
+                  "
+                  [severity]="
+                    a.submissionStatus === 'graded'
+                      ? 'success'
+                      : a.submissionStatus === 'submitted'
+                        ? 'info'
+                        : 'warn'
+                  "
+                />
+                <a
+                  [routerLink]="['/students/courses', a.courseId]"
+                  [queryParams]="{ assignmentId: a.id }"
+                  class="btn-outline compact-btn"
+                >
+                  Open in Course
+                </a>
+              </div>
+            </div>
+            @if (a.feedback) {
+              <p class="gr-feedback">Instructor feedback: {{ a.feedback }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+  </div>
+} @else if (activeTab === 'quizzes') {
+  <div class="grades-report card-surface">
+    <div class="report-head">
+      <div>
+        <h2>Available Quizzes</h2>
+        <p class="muted-note">Review your previous attempts or open a timed quiz inside its course.</p>
+      </div>
+    </div>
+    @if (workLoading) {
+      <p class="muted-note">Loading quizzes...</p>
+    } @else if (assessmentsList.length === 0) {
+      <p class="muted-note">No quizzes available in your enrolled courses yet.</p>
+    } @else {
+      <div class="panel-list">
+        @for (q of assessmentsList; track q.id) {
+          <article class="grade-row">
+            <div class="gr-top">
+              <div>
+                <strong>{{ q.title }}</strong>
+                <span class="gr-course">
+                  {{ q.courseTitle }} &bull; {{ q.timeLimitMinutes }} min &bull; Passing: {{ q.passingScore }}% &bull; Attempts: {{ q.attemptsCount ?? 0 }}
+                </span>
+              </div>
+              <div class="work-row-right">
+                <p-tag
+                  [value]="
+                    q.latestStatus === 'graded' && q.latestScore !== null
+                      ? 'Latest: ' + q.latestScore + ' / ' + (q.latestMaxScore ?? 100)
+                      : (q.attemptsCount ?? 0) > 0
+                        ? 'Submitted'
+                        : 'Not Started'
+                  "
+                  [severity]="q.latestStatus === 'graded' ? 'success' : 'secondary'"
+                />
+                <a
+                  [routerLink]="['/students/courses', q.courseId]"
+                  [queryParams]="{ assessmentId: q.id }"
+                  class="btn-primary compact-btn"
+                >
+                  {{ (q.attemptsCount ?? 0) > 0 ? 'Open Quiz in Course' : 'Start in Course' }}
+                </a>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <div class="grades-report card-surface">
+    <div class="report-head">
+      <h2>Full Course Grades Report</h2>
+      <span class="overall-badge">
+        Overall: {{ gradesPayload?.overallAverage !== null && gradesPayload?.overallAverage !== undefined ? gradesPayload?.overallAverage + '%' : '—' }}
+        ({{ gradesPayload?.overallAverage | gradeLetter }})
+      </span>
+    </div>
+
+    @if (gradesLoading) {
+      <p class="muted-note">Loading detailed grades...</p>
+    } @else if ((gradesPayload?.courses ?? []).length === 0) {
+      <p class="muted-note">No graded courses available yet.</p>
+    } @else {
+      <div class="grades-course-list">
+        @for (cg of gradesPayload?.courses ?? []; track cg.courseId) {
+          <div class="grade-course-block">
+            <div class="gc-head">
+              <div>
+                <h3>{{ cg.courseTitle }}</h3>
+                <span>Progress: {{ cg.progress }}%</span>
+              </div>
+              <span class="grade-pill">
+                {{ cg.courseAverage !== null ? cg.courseAverage + '% (' + (cg.courseAverage | gradeLetter) + ')' : 'Not graded yet' }}
+              </span>
+            </div>
+
+            <div class="gc-items">
+              @for (a of cg.assignments; track a.assignmentId) {
+                <div class="gc-row">
+                  <span><i class="pi pi-file-edit" aria-hidden="true"></i> {{ a.title }}</span>
+                  <span>{{ a.score !== null ? a.score + ' / ' + a.maxPoints : (a.status ?? 'Pending') }}</span>
+                </div>
+              }
+              @for (q of cg.assessments; track q.assessmentId) {
+                <div class="gc-row">
+                  <span><i class="pi pi-check-square" aria-hidden="true"></i> {{ q.title }}</span>
+                  <span>{{ q.score !== null && q.maxScore !== null ? q.score + ' / ' + q.maxScore : (q.status ?? 'Not taken') }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
